@@ -28,7 +28,7 @@
         200
       ],
       "parameters": {
-        "jsCode": "const crypto=require('crypto');\nconst {body,headers}=$input.first().json;\nconst {payload}=body;\nconst key=$env.WEBHOOK_SECRET;\nif (!key||typeof payload!=='string') throw Error('Missing payload or key');\nconst expected=crypto.createHmac('sha256', key).update(payload).digest();\nconst actual=Buffer.from(headers['x-signature']||'', 'hex');\nif (actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) throw Error('Signature rejected');\nconst data=JSON.parse(payload);\nif(data.type!=='ingest'||!(Math.abs(Date.now()/1000-data.timestamp)<300))throw Error('Expired or wrong event');\nreturn [{json:{payload, signature:expected.toString('hex')}}];"
+        "jsCode": "const crypto=require('crypto');\nconst {body,headers}=$input.first().json;\nconst {payload}=body;\nconst key=$env.WEBHOOK_SECRET;\nif (!key||key.length<24||!(/^[0-9a-f]{64}$/).test(headers['x-signature']||'')||typeof payload!=='string') throw Error('Missing payload or key');\nconst expected=crypto.createHmac('sha256', key).update(payload).digest();\nconst actual=Buffer.from(headers['x-signature']||'', 'hex');\nif (actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) throw Error('Signature rejected');\nconst data=JSON.parse(payload);\nif(!Number.isSafeInteger(data?.timestamp)||data.type!=='ingest'||!(Math.abs(Date.now()/1000-data.timestamp)<300))throw Error('Expired or wrong event');\nreturn [{json:{payload, signature:expected.toString('hex')}}];"
       }
     },
     {
@@ -92,7 +92,9 @@
   "settings": {
     "executionOrder": "v1",
     "saveDataSuccessExecution": "none",
-    "saveDataErrorExecution": "none"
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "active": false
 }

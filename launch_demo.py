@@ -22,7 +22,7 @@ def main():
             listener.bind((host, 0))
         port = listener.getsockname()[1]
         url = f"http://{host}:{port}/"
-        server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+        server = uvicorn.Server(uvicorn.Config(app, host=host, port=port,access_log=False))
 
         def open_when_ready():
             while not server.started:

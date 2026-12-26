@@ -1,0 +1,10 @@
+{
+  "name": "OpsFlow local demo",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "22" } },
+  "forwardPorts": [8091],
+  "portsAttributes": {
+    "8091": { "label": "OpsFlow private demo", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y tesseract-ocr && python -m pip install -r requirements.txt pytest playwright && npm ci"
+}

@@ -339,11 +339,16 @@ function Table({
       {full && (
         <div className="row filters">
           <input
+            aria-label="Search document or vendor"
             placeholder="Search document or vendor"
             value={q}
             onChange={(e) => search(e.target.value)}
           />
-          <select value={filter} onChange={(e) => set(e.target.value)}>
+          <select
+            aria-label="Document status"
+            value={filter}
+            onChange={(e) => set(e.target.value)}
+          >
             <option value="">All statuses</option>
             {Object.keys(status).map((k) => (
               <option key={k} value={k}>
@@ -371,7 +376,12 @@ function Table({
                 key={d.id}
                 onClick={() => open(d)}
                 tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && open(d)}
+                onKeyDown={(e) => {
+                  if (["Enter", " "].includes(e.key)) {
+                    e.preventDefault();
+                    open(d);
+                  }
+                }}
               >
                 <td>
                   <div className="row">
@@ -506,9 +516,11 @@ function Mailbox({ d, act, state }: any) {
   const [m, set] = useState(d.mail),
     [send, toggle] = useState(false);
   const locked =
+    state.role === "operator" ||
     ["Simulated send", "Sent", "Sending", "Delivery uncertain"].includes(
       d.mail.status,
-    ) || d.status === "duplicate";
+    ) ||
+    d.status === "duplicate";
   const submit = (action: string) =>
     act(
       "/documents/" + d.id + "/mail",
@@ -656,6 +668,11 @@ function Inspector({ d, state, act, open }: any) {
           </button>
         </section>
       )}
+      {state.role === "operator" && (
+        <p className="note">
+          Operator view · A reviewer or admin must decide this document.
+        </p>
+      )}
       <div className="two">
         <Viewer d={d} />
         <section>
@@ -716,7 +733,7 @@ function Inspector({ d, state, act, open }: any) {
                 " = " +
                 money(d.totals.subtotal + d.totals.tax, d.currency)}
           </p>
-          {d.status === "needs_review" && (
+          {d.status === "needs_review" && state.role !== "operator" && (
             <>
               {edit ? (
                 <div className="actions">
@@ -732,6 +749,7 @@ function Inspector({ d, state, act, open }: any) {
               ) : reject ? (
                 <>
                   <textarea
+                    aria-label="Reason for rejection"
                     placeholder="Reason for rejection"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -822,6 +840,7 @@ function Config({ state, act, vendors }: any) {
     <div className="two">
       <section>
         <h3>Vendor master</h3>
+        {!Object.keys(state.vendors).length && <p>No vendors configured.</p>}
         {Object.values(state.vendors).map((x: any) => (
           <button className="list" key={x.name} onClick={() => set(x)}>
             {x.name}
@@ -1175,6 +1194,55 @@ function App() {
     [login, auth] = useState(false),
     [seq, B] = useState(0);
   const timer = useRef<any>(null);
+  const latest = useRef(0);
+  const [failure, setFailure] = useState("");
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = document.querySelector<HTMLElement>(".dialog");
+    if (dialog)
+      (
+        dialog.querySelector<HTMLElement>(
+          "input:not([hidden]), button:not(.close)",
+        ) || dialog
+      ).focus();
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        M("");
+        A(false);
+        return;
+      }
+      if (!dialog) return;
+      if (
+        e.key === "Enter" &&
+        e.target instanceof HTMLInputElement &&
+        modal === "search"
+      ) {
+        e.preventDefault();
+        dialog.querySelector<HTMLButtonElement>(".list")?.click();
+      }
+      if (e.key !== "Tab") return;
+      const controls = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),input:not([hidden])",
+        ),
+      );
+      const first = controls[0],
+        last = controls[controls.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      if (dialog) previous?.focus();
+    };
+  }, [modal]);
+
   function notify(s: string) {
     T(s);
     clearTimeout(timer.current);
@@ -1192,13 +1260,19 @@ function App() {
     go("/documents/" + d.id);
   }
   async function load() {
+    const request = ++latest.current;
     try {
       let x = await api("/state");
+      if (request !== latest.current) return;
+      setFailure("");
       S(x);
       auth(false);
     } catch (e: any) {
-      if (e.message === "Sign in") auth(true);
-      else notify(e.message);
+      if (request !== latest.current) return;
+      if (e.message === "Sign in") {
+        auth(true);
+        setFailure("Enter a valid workspace key.");
+      } else setFailure("Unable to refresh. Check the server and retry.");
     }
   }
   useEffect(() => {
@@ -1211,6 +1285,10 @@ function App() {
   }, []);
   async function act(p: string, data: any, msg: any, key?: string) {
     if (loading) return;
+    if (failure) {
+      notify("Refresh before saving changes.");
+      return;
+    }
     L(p);
     try {
       const d = await api(p, data, key);
@@ -1264,6 +1342,7 @@ function App() {
             <input required name="key" type="password" />
           </label>
           <button>Sign in</button>
+          {failure && <p role="alert">{failure}</p>}
         </form>
       </section>
     );
@@ -1271,7 +1350,7 @@ function App() {
     return (
       <section className="signin">
         <Logo />
-        {toast || "Loading workspace…"}
+        <p role="status">{failure || "Loading workspace…"}</p>
         <button onClick={load}>Retry</button>
       </section>
     );
@@ -1306,6 +1385,7 @@ function App() {
               className={
                 path === p || (d && p === "/documents") ? "active" : ""
               }
+              aria-current={path === p ? "page" : undefined}
               onClick={() => go(p)}
             >
               <I />
@@ -1348,7 +1428,11 @@ function App() {
       <main>
         <header>
           <div className="row">
-            <button className="mobile" onClick={() => A(true)}>
+            <button
+              aria-label="Open navigation"
+              className="mobile"
+              onClick={() => A(true)}
+            >
               <Menu />
             </button>
             <span className="crumb">Workspace</span>
@@ -1373,7 +1457,24 @@ function App() {
             </span>
           </div>
         </header>
-        <div className="content">
+        {failure && (
+          <div className="between warning" role="alert">
+            {failure} Displaying the last successful snapshot.
+            <button onClick={load}>Retry</button>
+          </div>
+        )}
+        <div className="content" aria-busy={!!loading}>
+          {!d && !routes[path] && (
+            <section>
+              <h3>Document or page unavailable</h3>
+              <button onClick={() => go("/")}>Back to overview</button>
+            </section>
+          )}
+          {home && !docs.length && (
+            <section role="status">
+              No records yet. Upload a PDF, PNG or JPG to start.
+            </section>
+          )}
           {home ? (
             <div className="command">
               <div className="between">
@@ -1496,9 +1597,17 @@ function App() {
               open={open}
             />
           )}
-          {path === "/analytics" && <Analytics docs={docs} />}
+          {path === "/analytics" &&
+            (docs.length ? (
+              <Analytics docs={docs} />
+            ) : (
+              <section role="status">No activity to chart yet.</section>
+            ))}
           {path === "/outbox" && (
             <section>
+              {!docs.some((x: any) => x.status !== "duplicate") && (
+                <p role="status">No email drafts yet.</p>
+              )}
               {docs
                 .filter((x: any) => x.status !== "duplicate")
                 .map((x: any) => (
@@ -1515,13 +1624,19 @@ function App() {
                 ))}
             </section>
           )}
-          {["/vendors", "/rules"].includes(path) && (
-            <Config
-              key={path}
-              {...{ act, state }}
-              vendors={path === "/vendors"}
-            />
-          )}
+          {["/vendors", "/rules"].includes(path) &&
+            (state.role && state.role !== "admin" ? (
+              <section>
+                Administrator access required to change vendor and rule
+                settings.
+              </section>
+            ) : (
+              <Config
+                key={path}
+                {...{ act, state }}
+                vendors={path === "/vendors"}
+              />
+            ))}
           {path === "/audit" && (
             <Execution {...{ state, docs, act, open, query, Q, notify }} />
           )}
@@ -1529,7 +1644,13 @@ function App() {
       </main>
       {modal && (
         <div className="shade front" onClick={() => M("")}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={modal + " dialog"}
+            className="dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button className="close" aria-label="Close" onClick={() => M("")}>
               <X />
             </button>
@@ -1553,10 +1674,15 @@ function App() {
               <section>
                 <h3>Search documents</h3>
                 <input
-                  autoFocus
+                  aria-label="Search invoice or vendor"
                   value={query}
                   onChange={(e) => Q(e.target.value)}
                 />
+                {!docs.some((x: any) =>
+                  (x.doc_number + x.vendor_id)
+                    .toLowerCase()
+                    .includes(query.toLowerCase()),
+                ) && <p role="status">No matching documents.</p>}
                 {docs
                   .filter((x: any) =>
                     (x.doc_number + x.vendor_id)
@@ -1575,7 +1701,7 @@ function App() {
         </div>
       )}
       {loading && (
-        <div className="shade busy">
+        <div role="status" className="shade busy">
           <section>
             <RefreshCw className="spin" />{" "}
             {loading === "/ingestions"

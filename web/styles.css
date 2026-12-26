@@ -1330,3 +1330,42 @@ aside button:not(.bottom button) {
     scroll-snap-align: start;
   }
 }
+:focus-visible {
+  outline: 3px solid #4338ca;
+  outline-offset: 2px;
+}
+button:focus-visible,
+tr:focus-visible {
+  outline-color: #4338ca;
+  outline-offset: -3px;
+}
+.badge.approved {
+  color: #065948;
+}
+.badge.needs_review {
+  color: #834200;
+}
+.badge.duplicate,
+.badge.rejected {
+  color: #93253b;
+}
+input:disabled,
+textarea:disabled {
+  opacity: 1;
+  color: #475569;
+}
+@media (max-width: 780px) {
+  .row.filters {
+    flex-wrap: wrap;
+  }
+  .row.filters select {
+    max-width: 100%;
+  }
+  .list {
+    gap: 6px;
+  }
+  section img {
+    height: auto;
+    max-height: 520px;
+  }
+}

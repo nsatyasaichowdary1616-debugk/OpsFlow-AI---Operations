@@ -1,0 +1,17 @@
+name: opsflow-demo
+services:
+  api:
+    build: .
+    environment:
+      MODE: demo
+      DEMO_AI: "0"
+      PROVIDER: local
+      LOCAL_EXTRACT: "0"
+    ports: ["127.0.0.1:8091:8091"]
+    volumes: ["demo:/app/data"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:8091/ready')"]
+      interval: 10s
+      retries: 10
+volumes:
+  demo:

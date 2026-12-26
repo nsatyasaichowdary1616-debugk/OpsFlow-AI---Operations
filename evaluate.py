@@ -84,6 +84,98 @@ def run():
         ]:
             print(f"{name}: {n}/{len(cases)} ({n / len(cases):.1%})")
 
+        assert (passed, valid, math, fallback) == (7, 2, 6, 5)
+        print("Invalid output fallback 2/2 | all injected failures 5/5")
+
+
+def benchmark():
+    import time, statistics, contextlib, io, secrets
+    from fastapi.testclient import TestClient
+    import api, extraction, db
+    from contracts import Extraction
+
+    folder = Path("samples/eval")
+    cases = json.loads((folder / "expected.json").read_text())
+    elapsed = []
+    totals = [0] * 4
+    count = 0
+    for filename, expected in cases.items():
+        start = time.perf_counter()
+        result, model, reason = extraction.extract_result(
+            filename, (folder / filename).read_bytes()
+        )
+        elapsed.append((time.perf_counter() - start) * 1000)
+        print(filename, model, reason or "ok", round(elapsed[-1]), "ms")
+        f = Extraction.model_validate(result)
+        if expected is None:
+            assert reason == "invalid_output" and model == "Simulated OCR"
+            continue
+        assert not reason
+        if filename == "scan.pdf":
+            assert "Tesseract" in model
+        count += 1
+        t = f.totals
+        for i, value in enumerate((f.doc_number, f.vendor_id, t.total, t.tax)):
+            totals[i] += value == expected[i]
+        assert (t.subtotal + t.tax == t.total) == expected[4]
+    print(
+        f"Local final schema {len(cases)}/{len(cases)} (target >=99%) | fallback 1/{len(cases)} | median {statistics.median(elapsed):.1f} ms"
+    )
+    for label, n, target in zip(
+        ["invoice", "vendor", "total", "tax"], totals, [95, 95, 98, 100]
+    ):
+        print(f"{label}: {n}/{count} (target >={target}%)")
+        assert n * 100 >= count * target
+    with contextlib.redirect_stdout(io.StringIO()), TestClient(api.app) as client:
+        data = (folder / "services.pdf").read_bytes()
+
+        def upload(key, pdf):
+            res = client.post(
+                "/api/v1/ingestions",
+                files={"file": ("trial.pdf", pdf)},
+                headers={"Idempotency-Key": key},
+            )
+            assert res.status_code == 200
+            return res.json()
+
+        first = upload("first", data)
+        for key, content in [("SHA-256", data), ("Business key", data + b"\n")]:
+            assert upload(key, content)["duplicate_check"] == dict(
+                original=first["id"], method=key
+            )
+        op = secrets.token_hex(24)
+        with patch.object(api, "demo", False), patch.dict(os.environ, OPERATOR_KEY=op):
+            for token, status in [("", 401), (op, 403)]:
+                assert (
+                    client.post(
+                        "/api/v1/documents/" + first["id"] + "/decision",
+                        headers={"X-API-Key": token},
+                        json=dict(version=1, decision="approved"),
+                    ).status_code
+                    == status
+                )
+        with db.tx(False) as c:
+            assert db.get(c, db.docs, first["id"])["status"] == "needs_review"
+    print("Duplicates 2/2 | unauthorized approvals 0/2 | API expenditure ₹0")
+
 
 if __name__ == "__main__":
-    run()
+    with (
+        tempfile.TemporaryDirectory() as folder,
+        patch.dict(
+            os.environ,
+            MODE="demo",
+            PROVIDER="local",
+            LOCAL_EXTRACT="1",
+            DEMO_AI="0",
+            DATA_DIR=folder,
+            S3_ENDPOINT="",
+            DATABASE_URL="sqlite:///" + folder + "/eval.db",
+        ),
+    ):
+        import db
+        run()
+        benchmark()
+        import db
+
+        db.engine.dispose()

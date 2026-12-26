@@ -5,6 +5,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
 from collections import deque, defaultdict
 from contextlib import asynccontextmanager
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteError
+import threading
 import base64, hmac, io, csv, email.message, smtplib, ssl
 
 
@@ -23,6 +26,15 @@ def config():
         ]
         if os.getenv("PROVIDER") in ("openai", "gemini"):
             required += ["MODEL", os.environ["PROVIDER"].upper() + "_KEY"]
+        if os.getenv("OPERATOR_KEY") and (
+            len(os.environ["OPERATOR_KEY"]) < 24
+            or any(os.environ["OPERATOR_KEY"] == os.getenv(k) for k in required[:3])
+        ):
+            raise RuntimeError("Use a distinct operator credential of 24+ characters")
+        if os.getenv("ALLOW_SMTP_SEND") == "1":
+            required += ["SMTP_HOST", "SMTP_SANDBOX_RECIPIENT"]
+        if os.getenv("ENABLE_IMAP") == "1":
+            required += ["IMAP_HOST"]
         if os.getenv("SMTP_HOST"):
             required += ["SMTP_FROM", "SMTP_USER", "SMTP_PASS"]
         if os.getenv("IMAP_HOST"):
@@ -56,6 +68,28 @@ async def lifespan(app):
 app = FastAPI(title="OpsFlow AI", lifespan=lifespan)
 p = "/api/v1"
 limits = defaultdict(deque)
+slots = threading.BoundedSemaphore(4)
+
+
+def failure(status, detail):
+    return JSONResponse(
+        {
+            "detail": detail,
+            "error": {"code": f"http_{status}"},
+            "correlation_id": trace.get()["id"],
+        },
+        status,
+    )
+
+
+@app.exception_handler(StarletteError)
+async def http_error(req, exc):
+    return failure(exc.status_code, exc.detail)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(req, exc):
+    return failure(422, "Invalid request fields")
 
 
 @app.middleware("http")
@@ -63,32 +97,60 @@ async def protect(req: Request, call_next):
     path = req.url.path
     if path.startswith("/api/"):
         if req.headers.get("sec-fetch-site") == "cross-site":
-            return JSONResponse({"detail": "Cross-site request"}, 403)
+            return failure(403, "Cross-site request")
         if req.method == "POST" and (
             not req.headers.get("content-length", "").isdigit()
             or int(req.headers["content-length"]) > 7500000
         ):
-            return JSONResponse({"detail": "Request too large or unknown size"}, 413)
-        bucket = limits[req.client.host]
+            return failure(413, "Request too large or unknown size")
         t = time.monotonic()
+        if len(limits) >= 4096 and req.client.host not in limits:
+            for host in list(limits):
+                if limits[host][-1] < t - 60:
+                    del limits[host]
+            if len(limits) >= 4096:
+                return failure(429, "Busy. Retry later.")
+        bucket = limits[req.client.host]
         while bucket and bucket[0] < t - 60:
             bucket.popleft()
         if len(bucket) >= 240:
-            return JSONResponse({"detail": "Rate limited. Retry in one minute."}, 429)
+            return failure(429, "Rate limited. Retry in one minute.")
         bucket.append(t)
+        req.state.role = "admin"
         req.state.actor = "demo-reviewer"
         if not demo:
-            key = req.headers.get("X-API-Key", "")
+            key = req.headers.get("X-API-Key", "").encode()
             if path == p + "/hook":
-                req.state.actor = "n8n"
-            elif hmac.compare_digest(key, os.environ["ADMIN_KEY"]):
-                req.state.actor = "admin"
-            elif hmac.compare_digest(key, os.environ["REVIEWER_KEY"]):
-                req.state.actor = "reviewer"
+                req.state.role = req.state.actor = "n8n"
             else:
-                return JSONResponse({"detail": "Sign in with API key"}, 401)
-            if req.state.actor == "reviewer" and path in (p + "/rules", p + "/vendors"):
-                return JSONResponse({"detail": "Admin access required"}, 403)
+                role = next(
+                    (
+                        r
+                        for r in ("admin", "operator", "reviewer")
+                        if key
+                        and hmac.compare_digest(
+                            key, os.getenv(r.upper() + "_KEY", "").encode()
+                        )
+                    ),
+                    None,
+                )
+                if not role:
+                    return failure(401, "Sign in with API key")
+                req.state.role = req.state.actor = role
+                if role != "admin" and path.rstrip("/") in (
+                    p + "/rules",
+                    p + "/vendors",
+                ):
+                    return failure(403, "Admin access required")
+                if (
+                    role == "operator"
+                    and req.method != "GET"
+                    and not (
+                        path == p + "/ingestions"
+                        or path.endswith(("/replay", "/retry"))
+                    )
+                ):
+                    return failure(403, "Reviewer access required")
     res = await call_next(req)
     if path != "/docs":
         res.headers["Content-Security-Policy"] = (
@@ -105,6 +167,58 @@ async def protect(req: Request, call_next):
     return res
 
 
+@app.middleware("http")
+async def telemetry(req: Request, call_next):
+    token = trace.set({"id": uid()})
+    started = time.monotonic()
+    try:
+        try:
+            response = await call_next(req)
+        except (s.exc.SQLAlchemyError, OSError):
+            response = failure(503, "Dependency unavailable. Retry later.")
+        except Exception:
+            response = failure(500, "Internal error")
+        response.headers["X-Correlation-ID"] = trace.get()["id"]
+        response.headers["Cache-Control"] = "no-store"
+        if req.url.path.startswith("/api/") or response.status_code >= 400:
+            print(
+                json.dumps(
+                    dict(
+                        timestamp=now(),
+                        route=getattr(req.scope.get("route"), "path", "unknown"),
+                        status=response.status_code,
+                        correlation_id=trace.get()["id"],
+                        role=getattr(req.state, "role", "anonymous"),
+                        ms=round((time.monotonic() - started) * 1000),
+                    )
+                ),
+                flush=True,
+            )
+        return response
+    finally:
+        trace.reset(token)
+
+
+def smtp_enabled():
+    return (
+        not demo
+        and os.getenv("ALLOW_SMTP_SEND") == "1"
+        and bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_SANDBOX_RECIPIENT"))
+    )
+
+
+@app.get("/ready")
+def ready():
+    from manage import schema_ok
+
+    check(
+        health()["ready"] and schema_ok() and pathlib.Path("dist/index.html").is_file(),
+        "Not ready",
+        503,
+    )
+    return {"ready": True, "database": "postgresql" if pg else "sqlite", "demo": demo}
+
+
 @app.get("/health")
 def health():
     with tx(False) as c:
@@ -114,7 +228,7 @@ def health():
 def read(c, id):
     d = get(c, docs, id)
     check(d, "Document missing", 404)
-    return d
+    return traced(d)
 
 
 @app.get(p + "/state")
@@ -137,7 +251,8 @@ def state(req: Request):
             rules=get(c, settings, "rules"),
             demo=demo,
             actor=req.state.actor,
-            smtp=not demo and bool(os.getenv("SMTP_HOST")),
+            role=req.state.role,
+            smtp=smtp_enabled(),
         )
 
 
@@ -176,7 +291,12 @@ def receive(filename, data, source, key):
         422,
     )
     check(0 < len(key) <= 128, "Invalid idempotency key", 422)
-    return ingest(filename, data, source, key)
+    check(key.strip() and key.isprintable(), "Invalid idempotency key", 422)
+    check(slots.acquire(blocking=False), "Extraction busy. Retry later.", 429)
+    try:
+        return ingest(filename, data, source, key)
+    finally:
+        slots.release()
 
 
 @app.post(p + "/ingestions")
@@ -298,7 +418,9 @@ def mail(id: str, b: Mail, req: Request):
         if status == "Sending":
             v = vendor(c, d)
             check(
-                os.getenv("SMTP_HOST") and v and v["email"] == b.recipient,
+                smtp_enabled()
+                and v
+                and v["email"] == b.recipient == os.getenv("SMTP_SANDBOX_RECIPIENT"),
                 "Configure SMTP and use verified vendor address",
                 403,
             )
@@ -366,18 +488,36 @@ async def hook(req: Request):
         secret
         and hmac.compare_digest(
             hmac.digest(secret.encode(), raw, "sha256").hex(),
-            req.headers.get("x-signature", ""),
+            req.headers.get("x-signature", "")
+            if req.headers.get("x-signature", "").isascii()
+            else "",
         ),
         "Invalid signature",
         403,
     )
     try:
         b = json.loads(raw)
+        check(
+            isinstance(b, dict) and type(b.get("timestamp")) is int,
+            "Invalid webhook",
+            422,
+        )
         check(abs(time.time() - int(b["timestamp"])) < 300, "Expired", 403)
         if b["type"] == "decision":
+            check(
+                isinstance(b["id"], str) and isinstance(b["data"], dict),
+                "Invalid decision",
+                422,
+            )
             return await run_in_threadpool(
                 decide, b["id"], Decision(**b["data"]), "n8n"
             )
+        check(
+            b["type"] == "ingest"
+            and all(isinstance(b[k], str) for k in ("filename", "base64", "key")),
+            "Invalid ingestion",
+            422,
+        )
         return await run_in_threadpool(
             receive,
             b["filename"],

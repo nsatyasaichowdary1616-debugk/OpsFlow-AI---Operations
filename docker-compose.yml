@@ -6,18 +6,18 @@ x-api: &backend
       required: false
   environment:
     MODE: ${MODE:-demo}
-    DATABASE_URL: postgresql+psycopg://ops:${DB_PASSWORD:-demo-local-only}@db:5432/ops
+    DATABASE_URL: postgresql+psycopg://ops:${DB_PASSWORD:?Set in .env}@db:5432/ops
     S3_ENDPOINT: http://minio:9000
-    AWS_ACCESS_KEY_ID: ${MINIO_USER:-ops-demo}
-    AWS_SECRET_ACCESS_KEY: ${MINIO_PASSWORD:-demo-storage-local}
-    WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-demo-signature}
+    AWS_ACCESS_KEY_ID: ${MINIO_USER:?Set in .env}
+    AWS_SECRET_ACCESS_KEY: ${MINIO_PASSWORD:?Set in .env}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Set in .env}
   volumes: ["runtime:/app/data"]
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ops
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-demo-local-only}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set in .env}
     volumes: ["pg:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD","pg_isready","-U","ops"]
@@ -27,8 +27,8 @@ services:
     image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z}
     command: server /data
     environment: &storage
-      MINIO_ROOT_USER: ${MINIO_USER:-ops-demo}
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-demo-storage-local}
+      MINIO_ROOT_USER: ${MINIO_USER:?Set in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?Set in .env}
     volumes: ["objects:/data"]
     healthcheck:
       test: ["CMD","mc","ready","local"]
@@ -69,7 +69,7 @@ services:
   n8n:
     image: n8nio/n8n:2
     environment:
-      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-demo-signature}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Set in .env}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       NODE_FUNCTION_ALLOW_BUILTIN: crypto
     ports: ["127.0.0.1:5678:5678"]

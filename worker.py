@@ -7,8 +7,11 @@ from api import tx, log, get, put, jobs, receive, mirror, root, demo, config, no
 def poll():
     with imaplib.IMAP4_SSL(os.environ["IMAP_HOST"], timeout=15) as client:
         client.login(os.environ["IMAP_USER"], os.environ["IMAP_PASS"])
-        client.select("INBOX", readonly=True)
+        if client.select("INBOX", readonly=True)[0] != "OK":
+            raise ValueError("Inbox unavailable")
         epoch = client.response("UIDVALIDITY")[1][0]
+        if not epoch or not epoch.isdigit():
+            raise ValueError("Missing UIDVALIDITY")
         code, records = client.uid("search", None, "UNSEEN SMALLER 7400000")
         if code != "OK":
             raise ValueError()
@@ -20,6 +23,8 @@ def poll():
                 continue
             try:
                 code, msg = client.uid("fetch", uid, "(BODY.PEEK[])")
+                if code != "OK" or not msg or not isinstance(msg[0], tuple):
+                    raise ValueError("Fetch failed")
                 mail = email.message_from_bytes(msg[0][1], policy=email.policy.default)
                 for n, a in enumerate(mail.iter_attachments()):
                     name = a.get_filename() or ""
@@ -35,14 +40,16 @@ def poll():
             with tx() as c:
                 put(c, jobs, key, job)
                 if job["state"] != "done":
-                    log(c, {}, "Mailbox retry", job=key, **job)
+                    log(
+                        c, {"correlation_id": key[:32]}, "Mailbox retry", job=key, **job
+                    )
 
 
 def tick():
     temp = root / "mirror.tmp"
     temp.write_bytes(mirror().encode("utf8"))
     temp.replace(root / "documents.csv")
-    if not demo and os.getenv("IMAP_HOST"):
+    if not demo and os.getenv("ENABLE_IMAP") == "1" and os.getenv("IMAP_HOST"):
         poll()
     (root / "heartbeat").write_text(now())
 

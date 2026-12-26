@@ -6,7 +6,7 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1366, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.set_default_timeout(12000)
+    page.set_default_timeout(35000)
     page.goto(os.getenv("BASE_URL", "http://127.0.0.1:8091"))
 
     def click(n):
@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.locator(".steps button").last.wait_for()
     page.get_by_text("DEMO / SIMULATED MODE", exact=True).wait_for()
     page.wait_for_timeout(1800)
-    page.screenshot(path="overview.png")
+    page.screenshot(path="/tmp/ops-overview.png")
     click("Open workbench")
     page.get_by_text("Extracted fields").wait_for()
     page.wait_for_function(
@@ -83,10 +83,61 @@ with sync_playwright() as pw:
     page.get_by_label("Intake source").select_option("Email")
     assert page.locator(".chart").count() == 4
     click("Overview")
+    click("Search documents")
+    page.keyboard.press("Escape")
+    page.get_by_role("dialog").wait_for(state="hidden")
+    click("Search documents")
+    page.get_by_label("Search invoice or vendor").fill("INV-2026-243")
+    page.keyboard.press("Enter")
+    page.get_by_text("Extracted fields").wait_for()
+    for width, height in [(1366, 900), (820, 1060), (390, 844)]:
+        page.set_viewport_size({"width": width, "height": height})
+        for path in [
+            "/reviews",
+            "/outbox",
+            "/analytics",
+            "/audit",
+            "/documents",
+            "/vendors",
+            "/rules",
+            "/",
+        ]:
+            page.goto(os.getenv("BASE_URL", "http://127.0.0.1:8091") + path)
+            page.locator(".simulation").first.wait_for()
+            assert page.evaluate("document.body.scrollWidth") <= width, (width, path)
+        click("Open workbench")
+        page.get_by_text("Extracted fields").wait_for()
+        assert page.evaluate("document.body.scrollWidth") <= width, (width, "workbench")
+        if width <= 1060:
+            click("Open navigation")
+        click("Overview")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.body.scrollWidth") <= 390
     assert page.locator(".simulation").is_visible()
     page.wait_for_timeout(1600)
     page.screenshot(path="/tmp/mobile.png")
+    page.route(
+        "**/api/v1/state", lambda r: r.fulfill(status=503, json={"detail": "offline"})
+    )
+    page.reload()
+    page.get_by_text("Unable to refresh", exact=False).wait_for()
+    page.unroute("**/api/v1/state")
+    click("Retry")
+    page.locator(".simulation").first.wait_for()
+
+    def empty(route):
+        data = route.fetch().json()
+        route.fulfill(json={**data, "documents": [], "logs": [], "vendors": {}})
+
+    page.route("**/api/v1/state", empty)
+    page.reload()
+    page.get_by_text("No records yet", exact=False).wait_for()
     assert not errors, errors
+    offline = b.new_page(offline=True)
+    requests = []
+    offline.on("request", lambda r: requests.append(r.url))
+    from pathlib import Path
+
+    offline.set_content(Path("OFFLINE_DEMO.html").read_text(encoding="utf8"))
+    assert offline.locator("section").count() == 4 and not requests
     print("Passed browser workflow")

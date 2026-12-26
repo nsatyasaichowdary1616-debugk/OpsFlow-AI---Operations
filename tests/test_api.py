@@ -1,12 +1,5 @@
 import tempfile, os, time, hashlib, hmac, json
 
-os.environ["DATA_DIR"] = tempfile.mkdtemp()
-os.environ["MODE"] = "demo"
-os.environ["WEBHOOK_SECRET"] = "test-only"
-os.environ.pop("S3_ENDPOINT", None)
-os.environ["DATABASE_URL"] = os.getenv(
-    "TEST_DATABASE_URL", "sqlite:///" + os.environ["DATA_DIR"] + "/test.db"
-)
 from fastapi.testclient import TestClient
 from api import app
 import pytest
@@ -111,7 +104,11 @@ def test_signed(cli):
         cli.post(
             p + "/hook",
             content=raw,
-            headers={"x-signature": hmac.digest(b"test-only", raw, "sha256").hex()},
+            headers={
+                "x-signature": hmac.digest(
+                    os.environ["WEBHOOK_SECRET"].encode(), raw, "sha256"
+                ).hex()
+            },
         ).status_code
         == 200
     )

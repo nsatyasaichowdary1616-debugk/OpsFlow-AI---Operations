@@ -1,4 +1,15 @@
 import re
+from contextvars import ContextVar
+
+trace = ContextVar("trace", default=None)
+
+
+def traced(d):
+    if trace.get() is not None and d.get("correlation_id"):
+        trace.get()["id"] = d["correlation_id"]
+    return d
+
+
 import os, pathlib, json, datetime, uuid
 import sqlalchemy as s
 from contextlib import contextmanager
@@ -39,8 +50,8 @@ jobs = table("jobs")
 
 
 def migrate():
-    m.create_all(engine)
-    with engine.begin() as c:
+    with tx() as c:
+        m.create_all(c)
         path = pathlib.Path("migrations") / ("postgres.sql" if pg else "sqlite.sql")
         for sql in path.read_text().split("-- next"):
             c.exec_driver_sql(sql.strip())
@@ -93,13 +104,14 @@ def safe_event(data):
 
 
 def log(c, d, event, actor="system", **extra):
+    traced(d)
     stamp = now()
     data = dict(
         epoch=get(c, settings, "epoch"),
         time=stamp,
         doc=d.get("id", ""),
         number=d.get("doc_number", ""),
-        correlation_id=d.get("correlation_id", ""),
+        correlation_id=d.get("correlation_id", (trace.get() or {}).get("id", "")),
         file_sha256=d.get("file_sha256", ""),
         model_version=d.get("model_version"),
         fallback_reason=d.get("fallback_reason"),
@@ -140,7 +152,9 @@ def blob(key, data=None):
         bucket = os.getenv("BUCKET", "opsflow")
         if data is None:
             return client.get_object(Bucket=bucket, Key=key)["Body"].read()
-        client.put_object(Bucket=bucket, Key=key, Body=data)
+        client.put_object(
+            Bucket=bucket, Key=key, Body=data, Tagging="file_sha256=" + key
+        )
     else:
         dest = root / key
         if data is None:

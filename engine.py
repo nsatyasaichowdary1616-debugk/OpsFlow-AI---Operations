@@ -143,7 +143,7 @@ def ingest(
         found = get(c, keys, key)
         if found:
             check(found["hash"] == h, "Idempotency key reused with different content")
-            return get(c, docs, found["id"])
+            return traced(get(c, docs, found["id"]))
         epoch = get(c, settings, "epoch")
     f, model, reason = (
         extract_result(filename, data)
@@ -155,7 +155,9 @@ def ingest(
     d = dict(
         **f,
         id=i,
-        correlation_id=uid(),
+        correlation_id=uid()
+        if connection is not None
+        else (trace.get() or {}).get("id") or uid(),
         file_sha256=h,
         filename=filename,
         source=source,
@@ -171,7 +173,7 @@ def ingest(
         found = get(c, keys, key)
         if found:
             check(found["hash"] == h, "Idempotency key reused with different content")
-            return get(c, docs, found["id"])
+            return traced(get(c, docs, found["id"]))
         b = business(f, get(c, settings, "rules"))
         orig = c.scalar(s.select(docs.c.id).where(docs.c.hash == h))
         method = "SHA-256"

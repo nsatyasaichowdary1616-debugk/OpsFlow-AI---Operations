@@ -29,3 +29,28 @@ In **Execution logs**, search **INV-2026-243**. Expand **Ingested** and highligh
 > “The pipeline caught a bad total. The correction and recheck share the original trace. Replay leaves approval with the reviewer.”
 
 **Recording notes.** Scene four simulates a validation failure at [05]. Saving already revalidates. Replay checks the corrected record again without reinserting it or calling a live OCR provider. For a fresh live-on-screen ingestion, **Simulate Email Drop** generates another ₹48,500 example starting at **246**. The bundled PDF may have a different date from the seed, so use **Download source** for the exact-hash scene. Reset before another take.
+
+## Five-minute live run
+
+Before the interview, install Tesseract with English data and the demo dependencies. Use a fresh private demo folder. From the repository root in an activated Python environment run `LOCAL_EXTRACT=1 python launch_demo.py` in Bash or `$env:LOCAL_EXTRACT="1"; python launch_demo.py` in PowerShell. Keep the offline snapshot open. Use fictional files only.
+
+| Time | Action and explanation |
+| --- | --- |
+| 0:00–1:00 | Upload an unfamiliar redacted invoice without an INV-2026 sample name. For a reproducible run use `samples/eval/split.pdf`. Compare the attachment to the extracted fields and read the model label aloud. Native labels score 95, scanned templates 75. These are heuristics. If the layout is unsupported, disclose Simulated OCR and review manually. |
+| 1:00–2:00 | Show ₹1,010.10 + ₹90.91 CGST + ₹90.91 SGST = ₹1,191.92 on the split sample. Explain integer paise, active vendor lookup, threshold and the mandatory human check for local demo parsing. Approve only a verified sample. Use dry-run. |
+| 2:00–2:40 | Upload the same bytes again. Open the linked original. Explain how a changed PDF can still match the normalized vendor, number, date and total. Reusing an HTTP idempotency key would return the first result directly. |
+| 2:40–4:00 | Upload `samples/eval/mismatch.pdf`. Point to ₹1,000 + ₹180 versus ₹1,380. Copy the correlation ID. Open the matching Execution logs trace. Explain the ₹200 discrepancy and the need for a corrected supplier document. For this synthetic drill assume the supplier confirms ₹1,180. Edit tax to 180, verify the recalculated total, save and replay. The original failure stays in the audit trail. |
+| 4:00–5:00 | Paste that trace into the DB command below. Show the current version, validation replay event and original ingestion under the same ID. Compare CSV sync status to the fresh CSV download. State which components ran locally and which require live sandbox verification. |
+
+Use a second terminal in the repository with the same Python environment. Replace TRACE_ID with the 32-character ID. The helper queries `documents.payload` by correlation ID and reads `audit_logs` by the matching document ID in time order. It does not display vendor contact data.
+
+```bash
+DATA_DIR=demo-data python manage.py trace TRACE_ID
+```
+
+```powershell
+$env:DATA_DIR="demo-data"
+python manage.py trace TRACE_ID
+```
+
+If the server fails, switch to the 85-second read-only snapshot. Explain that these four recorded scenes use the seeded examples. Do not describe the snapshot as a live execution.

@@ -81,10 +81,18 @@ def ocr(data):
     if data.startswith(b"%PDF"):
         from preview_image import first_page
 
-        data = first_page(data)
+        from PIL import Image, ImageFilter
+
+        with Image.open(io.BytesIO(first_page(data))) as image:
+            out = io.BytesIO()
+            image.convert("L").filter(ImageFilter.MedianFilter(3)).save(
+                out, format="PNG"
+            )
+            data = out.getvalue()
     return subprocess.run(
         ["tesseract", "stdin", "stdout"],
         input=data,
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         capture_output=True,
         timeout=7,
         check=True,
@@ -216,6 +224,7 @@ def extract_result(filename, data):
     reason = "provider_disabled"
     enabled = (
         not demo
+        or (provider == "local" and os.getenv("LOCAL_EXTRACT") == "1")
         or provider == "ollama"
         or (provider == "gemini" and os.getenv("DEMO_AI") == "1")
     )
@@ -224,45 +233,62 @@ def extract_result(filename, data):
     elif enabled:
         try:
             text = native(data)
-            if len(text.strip()) < 30:
+            scanned = len(text.strip()) < 30
+            if scanned:
                 text = ocr(data)
             if provider in ("gemini", "openai", "ollama"):
                 if not text.strip():
                     raise ValueError("No text")
                 return (*ai(text, provider), None)
 
-            def field(k):
-                return re.search("^" + k + r": *(.+)$", text, re.I | re.M)[1].strip()
+            def field(labels):
+                values = re.findall(
+                    r"^[ \t]*(?:" + labels + r")[ \t]*:[ \t]*([^\r\n]+)",
+                    text,
+                    re.I | re.M,
+                )
+                if len(values) != 1:
+                    raise ValueError("Missing or ambiguous field")
+                return values[0].strip()
 
-            from decimal import Decimal, localcontext, Inexact
+            from decimal import Decimal
 
-            with localcontext() as ctx:
-                ctx.traps[Inexact] = True
-                vals = {
-                    k: int(
-                        (Decimal(field(k).replace(",", "")) * 100).to_integral_exact()
+            def amount(label):
+                value = field(label)
+                if (
+                    not re.fullmatch(
+                        r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,2})?", value
                     )
-                    for k in ("subtotal", "tax", "total")
-                }
+                    or len(value) > 22
+                ):
+                    raise ValueError("Invalid amount")
+                return int(Decimal(value.replace(",", "")) * 100)
+
+            if re.search(r"^[ \t]*[CS]GST\s*:", text, re.I | re.M):
+                tax = amount("CGST") + amount("SGST")
+                if re.search(
+                    r"^[ \t]*(?:Tax|I?GST)\s*:", text, re.I | re.M
+                ) and tax != amount("Tax|I?GST"):
+                    raise ValueError("Conflicting taxes")
+            else:
+                tax = amount("Tax|I?GST")
             f = Extraction(
-                doc_number=field("invoice"),
-                vendor_id=field("vendor"),
-                doc_date=field("date"),
+                doc_number=field("invoice(?: no)?"),
+                vendor_id=field("vendor|supplier"),
+                doc_date=field("(?:invoice )?date"),
                 currency=field("currency"),
-                totals=vals,
-                confidence={
-                    k: 95
-                    for k in (
-                        "doc_number",
-                        "doc_date",
-                        "vendor_id",
-                        "subtotal",
-                        "tax",
-                        "total",
-                    )
-                },
+                totals=dict(
+                    subtotal=amount("subtotal|taxable value"),
+                    tax=tax,
+                    total=amount("(?:grand )?total"),
+                ),
+                confidence={k: 75 if scanned else 95 for k in SCORES},
             )
-            return f.model_dump(mode="json"), "Text parser", None
+            return (
+                f.model_dump(mode="json"),
+                "Tesseract + text parser" if scanned else "Text parser",
+                None,
+            )
         except (TimeoutError, httpx.TimeoutException, subprocess.TimeoutExpired):
             reason = "timeout"
         except httpx.HTTPStatusError as err:
