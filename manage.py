@@ -60,10 +60,14 @@ def copy_db(source, target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "action", choices=["migrate", "check", "backup", "restore", "trace"]
+        "action",
+        choices=["migrate", "check", "backup", "restore", "inventory", "trace"],
     )
     parser.add_argument("file", type=Path, nargs="?")
     args = parser.parse_args()
+    if args.action == "inventory":
+        print(db.json.dumps(db.inventory()))
+        raise SystemExit(0)
     if args.action == "trace":
         cid = str(args.file)
         if not db.re.fullmatch("[a-f0-9]{32}", cid):

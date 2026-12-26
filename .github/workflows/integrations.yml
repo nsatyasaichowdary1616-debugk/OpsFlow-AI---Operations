@@ -17,3 +17,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-demo.txt
       - run: bash tests/flows.sh
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: bash tests/objects.sh

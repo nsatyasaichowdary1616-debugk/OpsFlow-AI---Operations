@@ -1,4 +1,5 @@
 from engine import *
+import identities
 from fastapi import FastAPI, Request, Header, UploadFile
 from fastapi.responses import JSONResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +16,20 @@ def config():
     if os.getenv("MODE", "demo") not in ("production", "demo"):
         raise RuntimeError("MODE must be demo or production")
     if not demo:
+        if (
+            pg
+            and engine.url.host not in ("db", "localhost", "127.0.0.1")
+            and engine.url.query.get("sslmode") != "verify-full"
+        ):
+            raise RuntimeError("Remote PostgreSQL requires sslmode=verify-full")
+        from urllib.parse import urlparse
+
+        endpoint = urlparse(os.getenv("S3_ENDPOINT", ""))
+        if (
+            endpoint.hostname not in (None, "localhost", "127.0.0.1", "minio")
+            and endpoint.scheme != "https"
+        ):
+            raise RuntimeError("Remote storage requires HTTPS")
         required = [
             "ADMIN_KEY",
             "REVIEWER_KEY",
@@ -26,6 +41,14 @@ def config():
         ]
         if os.getenv("PROVIDER") in ("openai", "gemini"):
             required += ["MODEL", os.environ["PROVIDER"].upper() + "_KEY"]
+        if os.getenv("VIEWER_KEY") and (
+            len(os.environ["VIEWER_KEY"]) < 24
+            or any(
+                os.environ["VIEWER_KEY"] == os.getenv(k)
+                for k in required[:3] + ["OPERATOR_KEY"]
+            )
+        ):
+            raise RuntimeError("Use a distinct viewer key of 24+ characters")
         if os.getenv("OPERATOR_KEY") and (
             len(os.environ["OPERATOR_KEY"]) < 24
             or any(os.environ["OPERATOR_KEY"] == os.getenv(k) for k in required[:3])
@@ -123,20 +146,30 @@ async def protect(req: Request, call_next):
             if path == p + "/hook":
                 req.state.role = req.state.actor = "n8n"
             else:
-                role = next(
-                    (
-                        r
-                        for r in ("admin", "operator", "reviewer")
-                        if key
-                        and hmac.compare_digest(
-                            key, os.getenv(r.upper() + "_KEY", "").encode()
-                        )
-                    ),
-                    None,
+                token = req.headers.get("Authorization", "")
+                who = (
+                    identities.lookup(identities.digest(key.decode("latin1")))
+                    if key
+                    else identities.resolve(token[7:])
+                    if token.startswith("Bearer ")
+                    else None
                 )
-                if not role:
+                if not who:
                     return failure(401, "Sign in with API key")
-                req.state.role = req.state.actor = role
+                req.state.actor, role = who
+                req.state.role = role
+                if path == p + "/session" and req.method == "POST" and key:
+                    session = identities.issue(identities.digest(key.decode("latin1")))
+                    return (
+                        JSONResponse({"token": session})
+                        if session
+                        else failure(429, "Session capacity reached")
+                    )
+                if path == p + "/logout" and req.method == "POST":
+                    identities.resolve(token[7:], True)
+                    return JSONResponse({"ok": True})
+                if role == "viewer" and req.method != "GET":
+                    return failure(403, "Read only")
                 if role != "admin" and path.rstrip("/") in (
                     p + "/rules",
                     p + "/vendors",
@@ -275,6 +308,7 @@ def simulate():
 
 
 def receive(filename, data, source, key):
+    check(not re.search(r"[\x00-\x1f/\\:]", filename), "Unsafe file name", 422)
     ext = pathlib.Path(filename).suffix.lower()
     check(
         0 < len(data) <= 5242880
@@ -301,6 +335,14 @@ def receive(filename, data, source, key):
 
 @app.post(p + "/ingestions")
 def upload(file: UploadFile, idempotency_key: str = Header()):
+    mime = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}.get(
+        pathlib.Path(file.filename or "").suffix.lower()
+    )
+    check(
+        file.content_type in (None, "application/octet-stream", mime),
+        "File MIME mismatch",
+        422,
+    )
     return receive(
         file.filename or "", file.file.read(5242881), "Upload", idempotency_key
     )
@@ -347,6 +389,7 @@ def edit(id: str, b: Edit, req: Request):
         d.update(
             b.fields.model_dump(mode="json"),
             model_version="Human revision",
+            details=None,
             confidence={},
         )
         assess(c, d)
@@ -442,6 +485,12 @@ def mail(id: str, b: Mail, req: Request):
                 server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
                 server.send_message(msg)
             result = "Sent"
+        except (
+            smtplib.SMTPRecipientsRefused,
+            smtplib.SMTPAuthenticationError,
+            smtplib.SMTPSenderRefused,
+        ):
+            result = "Failed"
         except Exception:
             result = "Delivery uncertain"
         with tx() as c:

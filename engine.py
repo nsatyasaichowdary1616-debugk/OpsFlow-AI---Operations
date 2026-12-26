@@ -39,6 +39,17 @@ def assess(c, d):
         errors.append("Subtotal and tax do not match total")
     if d["line_items"] and sum(i["amount"] for i in d["line_items"]) != t["subtotal"]:
         errors.append("Line amounts do not match subtotal")
+    extras = d.get("details") or {}
+    tax_parts = [extras.get(k) for k in ("cgst", "sgst", "igst")]
+    if (
+        any(x is not None for x in tax_parts)
+        and sum(x or 0 for x in tax_parts) != t["tax"]
+    ):
+        errors.append("Tax components do not reconcile")
+    if v and extras.get("vendor_gstin") and extras["vendor_gstin"] != v["gstin"]:
+        errors.append("GSTIN mismatch")
+    if extras.get("warnings"):
+        errors.append("Extraction warning requires field review")
     if d["currency"] != "INR":
         errors.append("Only INR is enabled")
     if not t["total"] or not t["subtotal"]:
@@ -75,16 +86,48 @@ def draft(c, d):
     state = d["status"].replace("_", " ")
     total = Decimal(d["totals"]["total"]) / 100
     due = (date.fromisoformat(d["doc_date"]) + datetime.timedelta(days=15)).isoformat()
+    from string import Template
+
+    details = d.get("details") or {}
+    terms = details.get("payment_terms") or "15 days"
+    if details.get("due_date"):
+        due = details["due_date"]
+    elif details.get("payment_terms"):
+        due = "confirm with vendor"
+    title = {
+        "approved": "Invoice approved",
+        "rejected": "Invoice rejected",
+        "duplicate": "Duplicate submission",
+    }.get(state, "Invoice received")
+    if state == "needs review" and d["validation"]:
+        title = "Missing or inconsistent information"
+    if d["model_version"] == "Manual entry required":
+        title = "Processing failure"
+    note = {
+        "duplicate": "This submission is linked to the original record.",
+        "rejected": "Reason: " + d.get("reason", ""),
+    }.get(state, "")
+    if state == "needs review" and d["validation"]:
+        note = "Please provide corrected or missing fields."
+    # Plain text only. Values are substituted once and cannot execute template code.
+    body = Template(
+        "Hello $vendor,\n\n$title · $number\nInvoice date: $day\nAmount: $currency $amount\nPayment terms: $terms (due $due).\nStatus: $state.\n$note\n\nRegards,\nOperations"
+    ).substitute(
+        vendor=d["vendor_id"],
+        title=title,
+        number=d["doc_number"],
+        day=d["doc_date"],
+        currency=d["currency"],
+        amount=f"{total:,.2f}",
+        terms=terms,
+        due=due,
+        state=state,
+        note=note,
+    )
     d["mail"] = dict(
-        subject=f"{d['doc_number']} · {state.title()}",
+        subject=" ".join(f"{d['doc_number']} · {title}".splitlines()),
         recipient=v["email"] if v else "",
-        body=f"Hello {d['vendor_id']},\n\nYour {d['doc_type'].replace('_', ' ')} {d['doc_number']} dated {d['doc_date']} for {d['currency']} {total:,.2f} is {state}.\n"
-        + (
-            "Reason: " + d["reason"]
-            if state == "rejected"
-            else f"Payment terms: 15 days (due {due})."
-        )
-        + "\n\nRegards,\nOperations",
+        body=body,
         status="Draft",
     )
 
@@ -164,6 +207,8 @@ def ingest(
         created=created or now(),
         version=1,
         model_version=model,
+        extraction_ms=round((time.monotonic() - start) * 1000),
+        seeded=connection is not None,
         fallback_reason=reason,
         duplicate_check={},
         automatic=False,

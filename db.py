@@ -19,7 +19,16 @@ root = pathlib.Path(os.getenv("DATA_DIR", "data"))
 root.mkdir(exist_ok=True, parents=True)
 url = os.getenv("DATABASE_URL", "sqlite:///" + str(root / "ops.db"))
 pg = url.startswith("postgresql")
-engine = s.create_engine(url, pool_pre_ping=True)
+engine = s.create_engine(
+    url,
+    pool_pre_ping=True,
+    hide_parameters=True,
+    **(
+        dict(pool_size=4, max_overflow=4, pool_timeout=10, pool_recycle=300)
+        if pg
+        else {}
+    ),
+)
 m = s.MetaData()
 
 
@@ -113,6 +122,7 @@ def log(c, d, event, actor="system", **extra):
         number=d.get("doc_number", ""),
         correlation_id=d.get("correlation_id", (trace.get() or {}).get("id", "")),
         file_sha256=d.get("file_sha256", ""),
+        extraction_ms=d.get("extraction_ms"),
         model_version=d.get("model_version"),
         fallback_reason=d.get("fallback_reason"),
         event=event,
@@ -137,28 +147,79 @@ def log(c, d, event, actor="system", **extra):
     )
 
 
-def blob(key, data=None):
-    if os.getenv("S3_ENDPOINT"):
-        import boto3
-        from botocore.config import Config
+def s3_client():
+    import boto3
+    from botocore.config import Config
 
-        client = boto3.client(
-            "s3",
-            endpoint_url=os.environ["S3_ENDPOINT"],
-            config=Config(
-                connect_timeout=3, read_timeout=5, retries={"max_attempts": 2}
-            ),
-        )
-        bucket = os.getenv("BUCKET", "opsflow")
-        if data is None:
-            return client.get_object(Bucket=bucket, Key=key)["Body"].read()
-        client.put_object(
-            Bucket=bucket, Key=key, Body=data, Tagging="file_sha256=" + key
-        )
+    return boto3.client(
+        "s3",
+        endpoint_url=os.environ["S3_ENDPOINT"],
+        config=Config(connect_timeout=3, read_timeout=5, retries={"max_attempts": 2}),
+    )
+
+
+def verify_bytes(key, data):
+    import hashlib
+
+    if len(data) > 5242880 or hashlib.sha256(data).hexdigest() != key:
+        raise OSError("Attachment integrity failure")
+    return data
+
+
+def blob(key, data=None):
+    if not re.fullmatch("[0-9a-f]{64}", key):
+        raise ValueError("Invalid storage key")
+    if data is not None:
+        verify_bytes(key, data)
+    if os.getenv("S3_ENDPOINT"):
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            client = s3_client()
+            bucket = os.getenv("BUCKET", "opsflow")
+            if data is None:
+                from contextlib import closing
+
+                with closing(
+                    client.get_object(Bucket=bucket, Key=key)["Body"]
+                ) as stream:
+                    return verify_bytes(key, stream.read(5242881))
+            client.put_object(
+                Bucket=bucket,
+                Key=key,
+                Body=data,
+                Metadata={"file_sha256": key},
+                **(
+                    {"Tagging": "file_sha256=" + key}
+                    if os.getenv("S3_TAGS", "1") == "1"
+                    else {}
+                ),
+            )
+        except (BotoCoreError, ClientError) as err:
+            raise OSError("Storage unavailable") from err
     else:
         dest = root / key
         if data is None:
-            return dest.read_bytes()
+            with dest.open("rb") as f:
+                return verify_bytes(key, f.read(5242881))
         tmp = root / uid()
         tmp.write_bytes(data)
         tmp.replace(dest)
+
+
+def inventory():
+    with tx(False) as c:
+        referenced = set(c.scalars(s.select(docs.c.payload["file_sha256"].as_string())))
+    if os.getenv("S3_ENDPOINT"):
+        pages = (
+            s3_client()
+            .get_paginator("list_objects_v2")
+            .paginate(Bucket=os.getenv("BUCKET", "opsflow"))
+        )
+        keys = (o["Key"] for page in pages for o in page.get("Contents", []))
+    else:
+        keys = (f.name for f in root.iterdir() if f.is_file())
+    present = {k for k in keys if re.fullmatch("[0-9a-f]{64}", k)}
+    return dict(
+        unreferenced=sorted(present - referenced), missing=sorted(referenced - present)
+    )

@@ -1,11 +1,17 @@
 """Poll a dedicated inbox. Retry by UID, then park failures for operator replay."""
 
+import ssl, json
 import imaplib, email, email.policy, os, time, pathlib, hashlib
 from api import tx, log, get, put, jobs, receive, mirror, root, demo, config, now
 
 
 def poll():
-    with imaplib.IMAP4_SSL(os.environ["IMAP_HOST"], timeout=15) as client:
+    with imaplib.IMAP4_SSL(
+        os.environ["IMAP_HOST"],
+        port=int(os.getenv("IMAP_PORT", "993")),
+        ssl_context=ssl.create_default_context(),
+        timeout=15,
+    ) as client:
         client.login(os.environ["IMAP_USER"], os.environ["IMAP_PASS"])
         if client.select("INBOX", readonly=True)[0] != "OK":
             raise ValueError("Inbox unavailable")
@@ -26,12 +32,16 @@ def poll():
                 if code != "OK" or not msg or not isinstance(msg[0], tuple):
                     raise ValueError("Fetch failed")
                 mail = email.message_from_bytes(msg[0][1], policy=email.policy.default)
+                job.update(accepted=0, skipped=0)
                 for n, a in enumerate(mail.iter_attachments()):
                     name = a.get_filename() or ""
                     if name.lower().endswith((".pdf", ".png", ".jpg")):
                         receive(
                             name, a.get_payload(decode=True), "IMAP", key + "-" + str(n)
                         )
+                        job["accepted"] += 1
+                    else:
+                        job["skipped"] += 1
                 job["state"] = "done"
             except Exception:
                 job["attempts"] += 1
@@ -39,7 +49,15 @@ def poll():
                     job["state"] = "dead-letter"
             with tx() as c:
                 put(c, jobs, key, job)
-                if job["state"] != "done":
+                if job["state"] == "done":
+                    log(
+                        c,
+                        {"correlation_id": key[:32]},
+                        "Mailbox processed",
+                        job=key,
+                        **job,
+                    )
+                else:
                     log(
                         c, {"correlation_id": key[:32]}, "Mailbox retry", job=key, **job
                     )
@@ -60,5 +78,10 @@ if __name__ == "__main__":
         try:
             tick()
         except Exception as exc:
-            print(type(exc).__name__, flush=True)
-        time.sleep(30)
+            print(
+                json.dumps(
+                    dict(event="worker_error", category=type(exc).__name__, time=now())
+                ),
+                flush=True,
+            )
+        time.sleep(max(10, int(os.getenv("POLL_SECONDS", "30"))))
