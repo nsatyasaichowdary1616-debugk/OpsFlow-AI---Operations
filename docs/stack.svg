@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 785 32" width="785" height="32" role="img" aria-label="Demo / Simulated Mode · ₹0 Local Spend · FastAPI + React / TS · PostgreSQL / SQLite · n8n adapters">
+  <g font-family="Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+    <rect width="202" height="32" rx="6" fill="#FEF3C7"/><circle cx="15" cy="16" r="4" fill="#B45309"/><text x="109" y="21" fill="#92400E">DEMO / SIMULATED MODE</text>
+    <rect x="210" width="133" height="32" rx="6" fill="#CCFBF1"/><text x="276" y="21" fill="#115E59">₹0 Local Spend</text>
+    <rect x="351" width="155" height="32" rx="6" fill="#4338CA"/><text x="428" y="21" fill="white">FastAPI + React / TS</text>
+    <rect x="514" width="157" height="32" rx="6" fill="#1E293B"/><text x="592" y="21" fill="white">PostgreSQL / SQLite</text>
+    <rect x="679" width="106" height="32" rx="6" fill="#9D174D"/><text x="732" y="21" fill="white">n8n adapters</text>
+  </g>
+</svg>
