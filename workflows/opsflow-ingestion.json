@@ -1,0 +1,98 @@
+{
+  "name": "OpsFlow \u00b7 ingestion",
+  "nodes": [
+    {
+      "name": "Receive",
+      "id": "cb33f824-3863-4409-a9df-fabea1472804",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opsflow-ingestion",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "ef05bad5-e0da-483b-a5dc-53621ba69094"
+    },
+    {
+      "name": "Verify signature",
+      "id": "f060a877-af2b-4462-9754-506e48bd15d5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const crypto=require('crypto');\nconst {body,headers}=$input.first().json;\nconst {payload}=body;\nconst key=$env.WEBHOOK_SECRET;\nif (!key||typeof payload!=='string') throw Error('Missing payload or key');\nconst expected=crypto.createHmac('sha256', key).update(payload).digest();\nconst actual=Buffer.from(headers['x-signature']||'', 'hex');\nif (actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) throw Error('Signature rejected');\nconst data=JSON.parse(payload);\nif(data.type!=='ingest'||!(Math.abs(Date.now()/1000-data.timestamp)<300))throw Error('Expired or wrong event');\nreturn [{json:{payload, signature:expected.toString('hex')}}];"
+      }
+    },
+    {
+      "name": "Commit to OpsFlow",
+      "id": "467f59af-fb5f-4e50-a228-d8b4c0caee8f",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8091/api/v1/hook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.payload }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Commit to OpsFlow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "active": false
+}

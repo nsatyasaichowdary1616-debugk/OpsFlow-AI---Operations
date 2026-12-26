@@ -1,0 +1,3 @@
+CREATE TRIGGER IF NOT EXISTS immutable_update BEFORE UPDATE ON audit_logs BEGIN SELECT RAISE(ABORT,'immutable'); END;
+-- next
+CREATE TRIGGER IF NOT EXISTS immutable_delete BEFORE DELETE ON audit_logs BEGIN SELECT RAISE(ABORT,'immutable'); END;
