@@ -96,3 +96,75 @@ def test_public_boundary():
         )
     )
     assert text.count("<section>") == 4
+
+
+def test_operations_and_tenant_boundary(cli, monkeypatch, tmp_path):
+    from monitoring import metrics
+    import identities
+
+    assert metrics([{"seeded": True}], [])["documents"] == 0
+    response = cli.post(p + "/simulate").json()
+    state = cli.get(p + "/state").json()
+    assert state["operations"]["documents"] >= 1
+    assert state["operations"]["database"] == "connected"
+    # Separate installations each have a distinct identity store. Changing the
+    # active tenant must invalidate an in-memory session issued by the first.
+    monkeypatch.setattr(api, "demo", False)
+    key = secrets.token_urlsafe()
+    for tenant in ("one", "two"):
+        path = tmp_path / tenant
+        path.write_text(
+            json.dumps(
+                {
+                    "operator01": {
+                        "role": "operator",
+                        "digest": identities.digest(
+                            key if tenant == "one" else secrets.token_urlsafe()
+                        ),
+                    }
+                }
+            )
+        )
+        monkeypatch.setenv("IDENTITY_FILE", str(path))
+        if tenant == "one":
+            token = cli.post(p + "/session", headers={"X-API-Key": key}).json()["token"]
+        else:
+            headers = {"Authorization": "Bearer " + token}
+            assert (
+                cli.get(
+                    p + "/documents/" + response["id"] + "/file", headers=headers
+                ).status_code
+                == 401
+            )
+            assert cli.post(p + "/reset", headers=headers).status_code == 401
+
+
+def test_uncertain_send_is_locked(cli, monkeypatch):
+    from unittest.mock import MagicMock
+
+    d = cli.post(p + "/simulate").json()
+    base = p + "/documents/" + d["id"]
+    m = cli.post(
+        base + "/decision", json={"version": 1, "decision": "approved"}
+    ).json()["mail"]
+    m.pop("status")
+    monkeypatch.setattr(api, "demo", False)
+    monkeypatch.setenv("REVIEWER_KEY", secrets.token_hex(32))
+    monkeypatch.setenv("SMTP_SANDBOX_RECIPIENT", m["recipient"])
+    monkeypatch.setenv("SMTP_HOST", "localhost")
+    monkeypatch.setenv("ALLOW_SMTP_SEND", "1")
+    for key in ("SMTP_USER", "SMTP_PASS", "SMTP_FROM"):
+        monkeypatch.setenv(key, secrets.token_hex())
+    transport = MagicMock(side_effect=TimeoutError)
+    monkeypatch.setattr(api.smtplib, "SMTP_SSL", transport)
+
+    def deliver(version):
+        return cli.post(
+            base + "/mail",
+            headers={"X-API-Key": os.environ["REVIEWER_KEY"]},
+            json=dict(m, action="send", version=version),
+        )
+
+    assert deliver(2).json()["mail"]["status"] == "Delivery uncertain"
+    assert deliver(4).status_code == 409
+    assert transport.call_count == 1

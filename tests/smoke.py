@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
         MODE="demo",
         DATA_DIR=directory,
         PROVIDER="local",
-        LOCAL_EXTRACT="0",
+        LOCAL_EXTRACT="1" if os.environ.get("RECORD_DEMO") == "1" else "0",
         DEMO_AI="0",
         S3_ENDPOINT="",
         DATABASE_URL="sqlite:///" + directory + "/demo.db",
@@ -29,7 +29,15 @@ with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
                 break
             time.sleep(0.1)
         assert server.started
-        subprocess.run([sys.executable, "tests/browser.py"], check=True)
+        subprocess.run(
+            [
+                sys.executable,
+                "tests/record.py"
+                if os.environ.get("RECORD_DEMO") == "1"
+                else "tests/browser.py",
+            ],
+            check=True,
+        )
     finally:
         server.should_exit = True
         thread.join(10)

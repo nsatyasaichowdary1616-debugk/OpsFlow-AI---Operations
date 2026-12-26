@@ -54,7 +54,11 @@ import {
   ArrowRight,
   Settings2,
 } from "lucide-react";
-const base = "/api/v1";
+const base = import.meta.env.VITE_API_BASE || "/api/v1";
+if (!/^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(base))
+  throw Error("Use a same-origin API path");
+let accessToken = sessionStorage.getItem("ops-session") || "";
+sessionStorage.removeItem("opskey");
 const routes: any = {
   "/": ["Overview", LayoutDashboard],
   "/documents": ["Documents", Files],
@@ -113,7 +117,7 @@ const api = async (path: string, data?: any, key?: string, raw = false) => {
   const res = await fetch(base + path, {
     method: data ? "POST" : "GET",
     headers: {
-      "X-API-Key": sessionStorage.opskey || "",
+      ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
       ...(key ? { "Idempotency-Key": key } : {}),
       ...(data && !file ? { "Content-Type": "application/json" } : {}),
     },
@@ -121,7 +125,8 @@ const api = async (path: string, data?: any, key?: string, raw = false) => {
     signal: AbortSignal.timeout(35000),
   });
   if (res.status === 401) {
-    sessionStorage.removeItem("opskey");
+    accessToken = "";
+    sessionStorage.removeItem("ops-session");
     throw Error("Sign in");
   }
   if (!res.ok) {
@@ -516,7 +521,7 @@ function Mailbox({ d, act, state }: any) {
   const [m, set] = useState(d.mail),
     [send, toggle] = useState(false);
   const locked =
-    state.role === "operator" ||
+    ["operator", "viewer"].includes(state.role) ||
     ["Simulated send", "Sent", "Sending", "Delivery uncertain"].includes(
       d.mail.status,
     ) ||
@@ -668,9 +673,9 @@ function Inspector({ d, state, act, open }: any) {
           </button>
         </section>
       )}
-      {state.role === "operator" && (
+      {["operator", "viewer"].includes(state.role) && (
         <p className="note">
-          Operator view · A reviewer or admin must decide this document.
+          Restricted view · A reviewer or admin must decide this document.
         </p>
       )}
       <div className="two">
@@ -683,6 +688,15 @@ function Inspector({ d, state, act, open }: any) {
           <p>
             {d.model_version} · {d.doc_type.replace("_", " ")}
           </p>
+          <small>
+            {d.model_version === "Human revision"
+              ? "Human correction"
+              : d.model_version.includes("/")
+                ? "Model-reported confidence"
+                : d.model_version.includes("parser")
+                  ? "Template heuristics · OCR quality unmeasured"
+                  : "Illustrative field scores"}
+          </small>
           {d.model_version === "Simulated OCR" && (
             <p className="warning">
               Illustrative values only ·{" "}
@@ -733,78 +747,83 @@ function Inspector({ d, state, act, open }: any) {
                 " = " +
                 money(d.totals.subtotal + d.totals.tax, d.currency)}
           </p>
-          {d.status === "needs_review" && state.role !== "operator" && (
-            <>
-              {edit ? (
-                <div className="actions">
-                  <button onClick={() => toggle(false)}>Cancel</button>
-                  <button
-                    className="primary"
-                    disabled={!Number.isFinite(sub + tax)}
-                    onClick={save}
-                  >
-                    Save fields
-                  </button>
-                </div>
-              ) : reject ? (
-                <>
-                  <textarea
-                    aria-label="Reason for rejection"
-                    placeholder="Reason for rejection"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
+          {d.status === "needs_review" &&
+            !["operator", "viewer"].includes(state.role) && (
+              <>
+                {edit ? (
                   <div className="actions">
-                    <button onClick={() => setReject(false)}>Cancel</button>
+                    <button onClick={() => toggle(false)}>Cancel</button>
                     <button
-                      disabled={!reason.trim()}
+                      className="primary"
+                      disabled={!Number.isFinite(sub + tax)}
+                      onClick={save}
+                    >
+                      Save fields
+                    </button>
+                  </div>
+                ) : reject ? (
+                  <>
+                    <textarea
+                      aria-label="Reason for rejection"
+                      placeholder="Reason for rejection"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                    <div className="actions">
+                      <button onClick={() => setReject(false)}>Cancel</button>
+                      <button
+                        disabled={!reason.trim()}
+                        onClick={() =>
+                          act(
+                            url + "/decision",
+                            {
+                              decision: "rejected",
+                              reason,
+                              version: d.version,
+                            },
+                            "Rejected · Notice drafted",
+                          )
+                        }
+                      >
+                        Confirm rejection
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="actions">
+                    <button onClick={() => toggle(true)}>Edit Fields</button>
+                    <button
                       onClick={() =>
                         act(
-                          url + "/decision",
-                          { decision: "rejected", reason, version: d.version },
-                          "Rejected · Notice drafted",
+                          url + "/replay?version=" + d.version,
+                          {},
+                          "Workflow replayed",
                         )
                       }
                     >
-                      Confirm rejection
+                      Replay
+                    </button>
+                    <button className="red" onClick={() => setReject(true)}>
+                      Reject Invoice
+                    </button>
+                    <button
+                      className="primary"
+                      disabled={!!d.validation.length}
+                      onClick={() =>
+                        act(
+                          url + "/decision",
+                          { decision: "approved", version: d.version },
+                          "Approved · Workflow resumed",
+                        )
+                      }
+                    >
+                      <Check />
+                      Approve & Resume Workflow
                     </button>
                   </div>
-                </>
-              ) : (
-                <div className="actions">
-                  <button onClick={() => toggle(true)}>Edit Fields</button>
-                  <button
-                    onClick={() =>
-                      act(
-                        url + "/replay?version=" + d.version,
-                        {},
-                        "Workflow replayed",
-                      )
-                    }
-                  >
-                    Replay
-                  </button>
-                  <button className="red" onClick={() => setReject(true)}>
-                    Reject Invoice
-                  </button>
-                  <button
-                    className="primary"
-                    disabled={!!d.validation.length}
-                    onClick={() =>
-                      act(
-                        url + "/decision",
-                        { decision: "approved", version: d.version },
-                        "Approved · Workflow resumed",
-                      )
-                    }
-                  >
-                    <Check />
-                    Approve & Resume Workflow
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+                )}
+              </>
+            )}
           {d.reason && <p>{d.reason}</p>}
           <details>
             <summary>Extracted JSON & revisions</summary>
@@ -919,6 +938,57 @@ function Config({ state, act, vendors }: any) {
     </section>
   );
 }
+function Operations({ state }: any) {
+  const m = state.operations;
+  if (!m) return null;
+  const ms = (n: number | null) => (n == null ? "—" : n + " ms");
+  const pct = (n: number | null) =>
+    n == null ? "—" : (n * 100).toFixed(1) + "%";
+  return (
+    <section className="ops">
+      <div className="between">
+        <h3>
+          <Activity /> System health
+        </h3>
+        <span className="online">DB · {m.database}</span>
+      </div>
+      <p>
+        Workspace since reset · excludes seed records and legacy rows. Charts
+        below include examples.
+      </p>
+      <div className="opsgrid">
+        {Object.entries({
+          "New documents": m.documents,
+          "Pending review": m.pending,
+          Duplicates: m.duplicate,
+          Fallbacks: pct(m.fallback_rate),
+          "Median time": ms(m.median_ms),
+          "P95 time": ms(m.p95_ms),
+          "Validation issues": pct(m.validation_failure_rate),
+          "Replay pass": pct(m.successful_replay_rate),
+        }).map(([label, value]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <b>{String(value)}</b>
+          </div>
+        ))}
+      </div>
+      <div className="opsfoot">
+        <span>
+          Provider · {m.provider.provider} / {m.provider.last_request}
+        </span>
+        <span>CSV · {state.mirror.status}</span>
+        <span>
+          Worker ·{" "}
+          {m.heartbeat_age_s == null
+            ? "No heartbeat"
+            : m.heartbeat_age_s + "s ago"}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function Analytics({ docs: all }: any) {
   const [source, choose] = useState("");
   const docs = all.filter((x: any) => !source || source === x.source);
@@ -1135,18 +1205,34 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
                 ))}
               </dl>
               <div className="actions">
-                {x.state === "dead-letter" && (
-                  <button
-                    onClick={() =>
-                      act("/jobs/" + x.job + "/retry", {}, "Queued for retry")
-                    }
-                  >
-                    Retry mailbox job
-                  </button>
-                )}
+                {state.role !== "viewer" &&
+                  x.job &&
+                  x.state === "dead-letter" && (
+                    <button
+                      onClick={() =>
+                        act("/jobs/" + x.job + "/retry", {}, "Queued for retry")
+                      }
+                    >
+                      Retry mailbox job
+                    </button>
+                  )}
                 {doc && (
                   <>
                     <button onClick={() => open(doc)}>Inspect run</button>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            doc.correlation_id,
+                          );
+                          notify("Trace ID copied");
+                        } catch {
+                          notify("Select the correlation ID above to copy it");
+                        }
+                      }}
+                    >
+                      Copy trace ID
+                    </button>
                     <button
                       onClick={() => {
                         setFilter("");
@@ -1155,24 +1241,25 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
                     >
                       Filter trace
                     </button>
-                    {doc.status === "needs_review" && (
-                      <button
-                        className="primary"
-                        onClick={() =>
-                          act(
-                            "/documents/" +
-                              doc.id +
-                              "/replay?version=" +
-                              doc.version,
-                            {},
-                            "Workflow replayed",
-                          )
-                        }
-                      >
-                        <RotateCcw />
-                        Replay current revision
-                      </button>
-                    )}
+                    {state.role !== "viewer" &&
+                      doc.status === "needs_review" && (
+                        <button
+                          className="primary"
+                          onClick={() =>
+                            act(
+                              "/documents/" +
+                                doc.id +
+                                "/replay?version=" +
+                                doc.version,
+                              {},
+                              "Workflow replayed",
+                            )
+                          }
+                        >
+                          <RotateCcw />
+                          Replay current revision
+                        </button>
+                      )}
                   </>
                 )}
               </div>
@@ -1331,17 +1418,39 @@ function App() {
       <section className="signin">
         <Logo />
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            sessionStorage.opskey = new FormData(e.currentTarget).get("key");
-            load();
+            if (loading) return;
+            L("login");
+            const form = e.currentTarget;
+            try {
+              const response = await fetch(base + "/session", {
+                method: "POST",
+                headers: { "X-API-Key": String(new FormData(form).get("key")) },
+                body: "{}",
+                signal: AbortSignal.timeout(15000),
+              });
+              if (!response.ok) throw Error();
+              const { token } = await response.json();
+              if (!token) throw Error();
+              accessToken = token;
+              sessionStorage.setItem("ops-session", token);
+              await load();
+            } catch {
+              setFailure("Unable to sign in. Check the access key and server.");
+            } finally {
+              form.reset();
+              L("");
+            }
           }}
         >
           <label>
             Workspace API key
             <input required name="key" type="password" />
           </label>
-          <button>Sign in</button>
+          <button disabled={!!loading}>
+            {loading ? "Signing in…" : "Sign in"}
+          </button>
           {failure && <p role="alert">{failure}</p>}
         </form>
       </section>
@@ -1350,6 +1459,7 @@ function App() {
     return (
       <section className="signin">
         <Logo />
+        {!failure && <div className="skeleton" aria-hidden="true" />}
         <p role="status">{failure || "Loading workspace…"}</p>
         <button onClick={load}>Retry</button>
       </section>
@@ -1360,7 +1470,7 @@ function App() {
     home = path === "/",
     title = d?.doc_number || routes[path]?.[0] || "Document missing";
   const current = d || docs[0];
-  const drop = <Drop upload={upload} />;
+  const drop = state.role === "viewer" ? null : <Drop upload={upload} />;
   return (
     <>
       <aside className={side ? "show" : ""}>
@@ -1409,8 +1519,13 @@ function App() {
           ) : (
             <button
               onClick={() => {
-                sessionStorage.clear();
-                location.reload();
+                api("/logout", {})
+                  .catch(() => {})
+                  .finally(() => {
+                    sessionStorage.removeItem("ops-session");
+                    accessToken = "";
+                    location.reload();
+                  });
               }}
             >
               Sign out
@@ -1496,7 +1611,11 @@ function App() {
                       </button>
                     </>
                   )}
-                  <button className="primary" onClick={() => M("upload")}>
+                  <button
+                    disabled={state.role === "viewer"}
+                    className="primary"
+                    onClick={() => M("upload")}
+                  >
                     <Plus />
                     Upload Invoice
                   </button>
@@ -1545,7 +1664,11 @@ function App() {
                 )}{" "}
                 {d ? "Document workbench · " + title : title}
               </h1>
-              <button className="primary" onClick={() => M("upload")}>
+              <button
+                disabled={state.role === "viewer"}
+                className="primary"
+                onClick={() => M("upload")}
+              >
                 <Plus />
                 Upload
               </button>
@@ -1599,7 +1722,10 @@ function App() {
           )}
           {path === "/analytics" &&
             (docs.length ? (
-              <Analytics docs={docs} />
+              <>
+                <Operations state={state} />
+                <Analytics docs={docs} />
+              </>
             ) : (
               <section role="status">No activity to chart yet.</section>
             ))}

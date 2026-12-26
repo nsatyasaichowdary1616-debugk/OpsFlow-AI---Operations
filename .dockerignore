@@ -13,3 +13,10 @@ demo-data
 secrets
 storage
 uploads
+.git
+.github
+identities.json
+evaluation
+docs
+tests
+*.zip

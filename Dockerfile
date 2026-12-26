@@ -7,4 +7,4 @@ COPY --chown=ops:ops *.py .
 COPY --chown=ops:ops migrations migrations
 COPY --chown=ops:ops dist dist
 USER ops
-CMD ["uvicorn","api:app","--host","0.0.0.0","--port","8091","--no-access-log"]
+CMD ["sh", "-c", "exec uvicorn api:app --host \"${HOST:-0.0.0.0}\" --port \"${PORT:-8091}\" --no-access-log --limit-concurrency 48 --timeout-keep-alive 8 --timeout-graceful-shutdown 25"]

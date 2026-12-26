@@ -2,7 +2,10 @@ from playwright.sync_api import sync_playwright
 import os
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--no-sandbox"])
+    name = os.getenv("TEST_BROWSER", "chromium")
+    b = getattr(pw, name).launch(
+        **({"executable_path": os.getenv("CHROMIUM")} if name == "chromium" else {})
+    )
     page = b.new_page(viewport={"width": 1366, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

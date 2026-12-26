@@ -266,8 +266,10 @@ def read(c, id):
 
 @app.get(p + "/state")
 def state(req: Request):
+    from monitoring import metrics
+
     with tx(False) as c:
-        return dict(
+        result = dict(
             epoch=get(c, settings, "epoch"),
             documents=c.scalars(
                 s.select(docs.c.payload).order_by(docs.c.created.desc())
@@ -287,6 +289,8 @@ def state(req: Request):
             role=req.state.role,
             smtp=smtp_enabled(),
         )
+        result["operations"] = metrics(result["documents"], result["logs"])
+        return result
 
 
 @app.post(p + "/reset")
