@@ -15,7 +15,9 @@
 | Offline | 🟢 Verified | Four read-only scenes loaded in offline Chromium with zero network requests. |
 | Docker demo | 🟢 Verified | Compose build with host CA mounted at build time, non-root startup, healthy readiness endpoint, 38 seed records and a test upload routed to Simulated OCR and review. Used host port 18192 to isolate the smoke run. Both Compose definitions passed config validation. |
 | Live integrations | 🔴 Blocked | No live model account, sandbox IMAP/SMTP delivery, full n8n callback run or verified MinIO service. No real email sent. |
-| Other environments | 🔵 Implemented | Windows launcher CI and devcontainer definitions included. Hosted CI results, manual Windows VM, Codespaces and public deployment need separate evidence. |
+| Hosted CI | 🟢 Verified | [GitHub Actions on 8fcbdaf](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/51956518410) passed both Linux and Windows jobs. The Windows launcher started twice with 38 records and the same database epoch. |
+| Archive and recovery | 🟢 Verified | From a fresh ZIP extraction on Linux, tested split GST, duplicate linkage, mismatch correction, replay and SQLite backup/restore. The restored trace showed Ingested, Fields saved and Checks replayed under one correlation ID. |
+| Other environments | ⚪ Pending | Manual Windows desktop, Codespaces and public deployment need independent evidence. |
 
 ## Browser matrix
 
