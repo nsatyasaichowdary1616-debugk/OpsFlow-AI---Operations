@@ -38,7 +38,19 @@ class Fields(Strict):
     line_items: list[Item] = Field(default_factory=list, max_length=200)
 
 
+class Extras(Strict):
+    vendor_gstin: str | None = Field(None, pattern=r"^[0-9A-Z]{15}$")
+    customer: str | None = None
+    payment_terms: str | None = None
+    due_date: date | None = None
+    cgst: StrictInt | None = Field(None, ge=0)
+    sgst: StrictInt | None = Field(None, ge=0)
+    igst: StrictInt | None = Field(None, ge=0)
+    warnings: list[str] = Field(default_factory=list, max_length=12)
+
+
 class Extraction(Fields):
+    details: Extras | None = None
     confidence: dict[str, float] = Field(max_length=20)
 
 

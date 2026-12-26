@@ -1,0 +1,1642 @@
+[
+  {
+    "file": "paper-000.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7000",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-01",
+    "total": 100000,
+    "tax": 0,
+    "items": [
+      50000,
+      50000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-001.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07001",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-02",
+    "total": 115500,
+    "tax": 5500,
+    "items": [
+      55000,
+      55000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-002.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "exact",
+    "duplicate": true,
+    "doc_number": "N-07001",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-02",
+    "total": 115500,
+    "tax": 5500,
+    "items": [
+      55000,
+      55000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-003.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "semantic",
+    "duplicate": true,
+    "doc_number": "N-07001",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-02",
+    "total": 115500,
+    "tax": 5500,
+    "items": [
+      55000,
+      55000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-004.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "near",
+    "duplicate": false,
+    "doc_number": "N-07001",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-02",
+    "total": 115605,
+    "tax": 5505,
+    "items": [
+      55050,
+      55050
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-005.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "indian",
+    "duplicate": false,
+    "doc_number": "007005",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-06",
+    "total": 12962880,
+    "tax": 617280,
+    "items": [
+      6172800,
+      6172800
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-006.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "mismatch",
+    "duplicate": false,
+    "doc_number": "ST/7006",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-07",
+    "total": 199200,
+    "tax": 19200,
+    "items": [
+      80000,
+      80000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-007.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "USD",
+    "duplicate": false,
+    "doc_number": "N-07007",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-08",
+    "total": 200600,
+    "tax": 30600,
+    "items": [
+      85000,
+      85000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-008.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "missing",
+    "duplicate": false,
+    "doc_number": "007008",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-09",
+    "total": 180000,
+    "tax": 0,
+    "items": [
+      90000,
+      90000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-009.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "discount",
+    "duplicate": false,
+    "doc_number": "ST/7009",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-10",
+    "total": 199500,
+    "tax": 9500,
+    "items": [
+      95000,
+      95000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-010.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07010",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-11",
+    "total": 224000,
+    "tax": 24000,
+    "items": [
+      100000,
+      100000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-011.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007011",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-12",
+    "total": 247800,
+    "tax": 37800,
+    "items": [
+      105000,
+      105000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-012.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7012",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-13",
+    "total": 220000,
+    "tax": 0,
+    "items": [
+      110000,
+      110000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-013.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07013",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-14",
+    "total": 241500,
+    "tax": 11500,
+    "items": [
+      115000,
+      115000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-014.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007014",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-15",
+    "total": 268800,
+    "tax": 28800,
+    "items": [
+      120000,
+      120000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-015.pdf",
+    "split": "dev",
+    "mode": "ocr",
+    "case": "scan",
+    "duplicate": false,
+    "doc_number": "ST/7015",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-16",
+    "total": 295000,
+    "tax": 45000,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-016.pdf",
+    "split": "dev",
+    "mode": "ocr",
+    "case": "rotated",
+    "duplicate": false,
+    "doc_number": "N-07016",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-17",
+    "total": 260000,
+    "tax": 0,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-017.pdf",
+    "split": "dev",
+    "mode": "ocr",
+    "case": "low resolution",
+    "duplicate": false,
+    "doc_number": "007017",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-18",
+    "total": 283500,
+    "tax": 13500,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-018.pdf",
+    "split": "dev",
+    "mode": "ocr",
+    "case": "noise",
+    "duplicate": false,
+    "doc_number": "ST/7018",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-19",
+    "total": 313600,
+    "tax": 33600,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-019.pdf",
+    "split": "dev",
+    "mode": "native",
+    "case": "enquiry",
+    "duplicate": false,
+    "doc_number": "N-07019",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-20",
+    "total": 342200,
+    "tax": 52200,
+    "items": [
+      145000,
+      145000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-020.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007020",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-21",
+    "total": 300000,
+    "tax": 0,
+    "items": [
+      150000,
+      150000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-021.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7021",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-22",
+    "total": 325500,
+    "tax": 15500,
+    "items": [
+      155000,
+      155000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-022.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "exact",
+    "duplicate": true,
+    "doc_number": "ST/7021",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-22",
+    "total": 325500,
+    "tax": 15500,
+    "items": [
+      155000,
+      155000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-023.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "semantic",
+    "duplicate": true,
+    "doc_number": "ST/7021",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-22",
+    "total": 325500,
+    "tax": 15500,
+    "items": [
+      155000,
+      155000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-024.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "near",
+    "duplicate": false,
+    "doc_number": "ST/7021",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-22",
+    "total": 325605,
+    "tax": 15505,
+    "items": [
+      155050,
+      155050
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-025.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "indian",
+    "duplicate": false,
+    "doc_number": "N-07025",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-26",
+    "total": 12962880,
+    "tax": 617280,
+    "items": [
+      6172800,
+      6172800
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-026.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "mismatch",
+    "duplicate": false,
+    "doc_number": "007026",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-27",
+    "total": 423200,
+    "tax": 43200,
+    "items": [
+      180000,
+      180000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-027.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "USD",
+    "duplicate": false,
+    "doc_number": "ST/7027",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-01",
+    "total": 436600,
+    "tax": 66600,
+    "items": [
+      185000,
+      185000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-028.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "missing",
+    "duplicate": false,
+    "doc_number": "N-07028",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-02",
+    "total": 380000,
+    "tax": 0,
+    "items": [
+      190000,
+      190000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-029.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "discount",
+    "duplicate": false,
+    "doc_number": "007029",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-03",
+    "total": 409500,
+    "tax": 19500,
+    "items": [
+      195000,
+      195000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-030.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7030",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-04",
+    "total": 448000,
+    "tax": 48000,
+    "items": [
+      200000,
+      200000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-031.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07031",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-05",
+    "total": 483800,
+    "tax": 73800,
+    "items": [
+      205000,
+      205000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-032.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007032",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-06",
+    "total": 420000,
+    "tax": 0,
+    "items": [
+      210000,
+      210000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-033.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7033",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-07",
+    "total": 451500,
+    "tax": 21500,
+    "items": [
+      215000,
+      215000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-034.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07034",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-08",
+    "total": 492800,
+    "tax": 52800,
+    "items": [
+      220000,
+      220000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-035.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "scan",
+    "duplicate": false,
+    "doc_number": "007035",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-09",
+    "total": 531000,
+    "tax": 81000,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-036.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "rotated",
+    "duplicate": false,
+    "doc_number": "ST/7036",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-10",
+    "total": 460000,
+    "tax": 0,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-037.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "low resolution",
+    "duplicate": false,
+    "doc_number": "N-07037",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-11",
+    "total": 493500,
+    "tax": 23500,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-038.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "noise",
+    "duplicate": false,
+    "doc_number": "007038",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-12",
+    "total": 537600,
+    "tax": 57600,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-039.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "enquiry",
+    "duplicate": false,
+    "doc_number": "ST/7039",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-13",
+    "total": 578200,
+    "tax": 88200,
+    "items": [
+      245000,
+      245000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-040.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07040",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-14",
+    "total": 500000,
+    "tax": 0,
+    "items": [
+      250000,
+      250000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-041.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007041",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-15",
+    "total": 535500,
+    "tax": 25500,
+    "items": [
+      255000,
+      255000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-042.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "exact",
+    "duplicate": true,
+    "doc_number": "007041",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-15",
+    "total": 535500,
+    "tax": 25500,
+    "items": [
+      255000,
+      255000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-043.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "semantic",
+    "duplicate": true,
+    "doc_number": "007041",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-15",
+    "total": 535500,
+    "tax": 25500,
+    "items": [
+      255000,
+      255000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-044.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "near",
+    "duplicate": false,
+    "doc_number": "007041",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-15",
+    "total": 535605,
+    "tax": 25505,
+    "items": [
+      255050,
+      255050
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-045.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "indian",
+    "duplicate": false,
+    "doc_number": "ST/7045",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-19",
+    "total": 12962880,
+    "tax": 617280,
+    "items": [
+      6172800,
+      6172800
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-046.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "mismatch",
+    "duplicate": false,
+    "doc_number": "N-07046",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-20",
+    "total": 647200,
+    "tax": 67200,
+    "items": [
+      280000,
+      280000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-047.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "USD",
+    "duplicate": false,
+    "doc_number": "007047",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-21",
+    "total": 672600,
+    "tax": 102600,
+    "items": [
+      285000,
+      285000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-048.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "missing",
+    "duplicate": false,
+    "doc_number": "ST/7048",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-22",
+    "total": 580000,
+    "tax": 0,
+    "items": [
+      290000,
+      290000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-049.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "discount",
+    "duplicate": false,
+    "doc_number": "N-07049",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-23",
+    "total": 619500,
+    "tax": 29500,
+    "items": [
+      295000,
+      295000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-050.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007050",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-24",
+    "total": 672000,
+    "tax": 72000,
+    "items": [
+      300000,
+      300000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-051.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7051",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-25",
+    "total": 719800,
+    "tax": 109800,
+    "items": [
+      305000,
+      305000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-052.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07052",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-26",
+    "total": 620000,
+    "tax": 0,
+    "items": [
+      310000,
+      310000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-053.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007053",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-27",
+    "total": 661500,
+    "tax": 31500,
+    "items": [
+      315000,
+      315000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-054.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7054",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-01",
+    "total": 716800,
+    "tax": 76800,
+    "items": [
+      320000,
+      320000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-055.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "scan",
+    "duplicate": false,
+    "doc_number": "N-07055",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-02",
+    "total": 767000,
+    "tax": 117000,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-056.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "rotated",
+    "duplicate": false,
+    "doc_number": "007056",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-03",
+    "total": 660000,
+    "tax": 0,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-057.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "low resolution",
+    "duplicate": false,
+    "doc_number": "ST/7057",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-04",
+    "total": 703500,
+    "tax": 33500,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-058.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "noise",
+    "duplicate": false,
+    "doc_number": "N-07058",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-05",
+    "total": 761600,
+    "tax": 81600,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-059.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "enquiry",
+    "duplicate": false,
+    "doc_number": "007059",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-06",
+    "total": 814200,
+    "tax": 124200,
+    "items": [
+      345000,
+      345000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-060.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7060",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-07",
+    "total": 700000,
+    "tax": 0,
+    "items": [
+      350000,
+      350000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-061.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07061",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-08",
+    "total": 745500,
+    "tax": 35500,
+    "items": [
+      355000,
+      355000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-062.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "exact",
+    "duplicate": true,
+    "doc_number": "N-07061",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-08",
+    "total": 745500,
+    "tax": 35500,
+    "items": [
+      355000,
+      355000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-063.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "semantic",
+    "duplicate": true,
+    "doc_number": "N-07061",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-08",
+    "total": 745500,
+    "tax": 35500,
+    "items": [
+      355000,
+      355000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-064.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "near",
+    "duplicate": false,
+    "doc_number": "N-07061",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-08",
+    "total": 745605,
+    "tax": 35505,
+    "items": [
+      355050,
+      355050
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-065.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "indian",
+    "duplicate": false,
+    "doc_number": "007065",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-12",
+    "total": 12962880,
+    "tax": 617280,
+    "items": [
+      6172800,
+      6172800
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-066.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "mismatch",
+    "duplicate": false,
+    "doc_number": "ST/7066",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-13",
+    "total": 871200,
+    "tax": 91200,
+    "items": [
+      380000,
+      380000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-067.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "USD",
+    "duplicate": false,
+    "doc_number": "N-07067",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-14",
+    "total": 908600,
+    "tax": 138600,
+    "items": [
+      385000,
+      385000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-068.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "missing",
+    "duplicate": false,
+    "doc_number": "007068",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-15",
+    "total": 780000,
+    "tax": 0,
+    "items": [
+      390000,
+      390000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-069.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "discount",
+    "duplicate": false,
+    "doc_number": "ST/7069",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-16",
+    "total": 829500,
+    "tax": 39500,
+    "items": [
+      395000,
+      395000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-070.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07070",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-17",
+    "total": 896000,
+    "tax": 96000,
+    "items": [
+      400000,
+      400000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-071.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007071",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-18",
+    "total": 955800,
+    "tax": 145800,
+    "items": [
+      405000,
+      405000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-072.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7072",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-19",
+    "total": 820000,
+    "tax": 0,
+    "items": [
+      410000,
+      410000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-073.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07073",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-20",
+    "total": 871500,
+    "tax": 41500,
+    "items": [
+      415000,
+      415000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-074.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007074",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-21",
+    "total": 940800,
+    "tax": 100800,
+    "items": [
+      420000,
+      420000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-075.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "scan",
+    "duplicate": false,
+    "doc_number": "ST/7075",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-22",
+    "total": 1003000,
+    "tax": 153000,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-076.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "rotated",
+    "duplicate": false,
+    "doc_number": "N-07076",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-23",
+    "total": 860000,
+    "tax": 0,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-077.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "low resolution",
+    "duplicate": false,
+    "doc_number": "007077",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-24",
+    "total": 913500,
+    "tax": 43500,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-078.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "noise",
+    "duplicate": false,
+    "doc_number": "ST/7078",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-25",
+    "total": 985600,
+    "tax": 105600,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-079.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "enquiry",
+    "duplicate": false,
+    "doc_number": "N-07079",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-26",
+    "total": 1050200,
+    "tax": 160200,
+    "items": [
+      445000,
+      445000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-080.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007080",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-27",
+    "total": 900000,
+    "tax": 0,
+    "items": [
+      450000,
+      450000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-081.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7081",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-01",
+    "total": 955500,
+    "tax": 45500,
+    "items": [
+      455000,
+      455000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-082.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "exact",
+    "duplicate": true,
+    "doc_number": "ST/7081",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-01",
+    "total": 955500,
+    "tax": 45500,
+    "items": [
+      455000,
+      455000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-083.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "semantic",
+    "duplicate": true,
+    "doc_number": "ST/7081",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-01",
+    "total": 955500,
+    "tax": 45500,
+    "items": [
+      455000,
+      455000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-084.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "near",
+    "duplicate": false,
+    "doc_number": "ST/7081",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-01",
+    "total": 955605,
+    "tax": 45505,
+    "items": [
+      455050,
+      455050
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-085.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "indian",
+    "duplicate": false,
+    "doc_number": "N-07085",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-05",
+    "total": 12962880,
+    "tax": 617280,
+    "items": [
+      6172800,
+      6172800
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-086.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "mismatch",
+    "duplicate": false,
+    "doc_number": "007086",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-06",
+    "total": 1095200,
+    "tax": 115200,
+    "items": [
+      480000,
+      480000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-087.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "USD",
+    "duplicate": false,
+    "doc_number": "ST/7087",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-07",
+    "total": 1144600,
+    "tax": 174600,
+    "items": [
+      485000,
+      485000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-088.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "missing",
+    "duplicate": false,
+    "doc_number": "N-07088",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-05-08",
+    "total": 980000,
+    "tax": 0,
+    "items": [
+      490000,
+      490000
+    ],
+    "complete": false
+  },
+  {
+    "file": "paper-089.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "discount",
+    "duplicate": false,
+    "doc_number": "007089",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-06-09",
+    "total": 1039500,
+    "tax": 49500,
+    "items": [
+      495000,
+      495000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-090.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7090",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-07-10",
+    "total": 1120000,
+    "tax": 120000,
+    "items": [
+      500000,
+      500000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-091.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07091",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-08-11",
+    "total": 1191800,
+    "tax": 181800,
+    "items": [
+      505000,
+      505000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-092.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "007092",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-09-12",
+    "total": 1020000,
+    "tax": 0,
+    "items": [
+      510000,
+      510000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-093.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "ST/7093",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-10-13",
+    "total": 1081500,
+    "tax": 51500,
+    "items": [
+      515000,
+      515000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-094.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "regular",
+    "duplicate": false,
+    "doc_number": "N-07094",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-11-14",
+    "total": 1164800,
+    "tax": 124800,
+    "items": [
+      520000,
+      520000
+    ],
+    "complete": true
+  },
+  {
+    "file": "paper-095.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "scan",
+    "duplicate": false,
+    "doc_number": "007095",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-12-15",
+    "total": 1239000,
+    "tax": 189000,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-096.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "rotated",
+    "duplicate": false,
+    "doc_number": "ST/7096",
+    "vendor_id": "Atlas Supplies",
+    "doc_date": "2025-01-16",
+    "total": 1060000,
+    "tax": 0,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-097.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "low resolution",
+    "duplicate": false,
+    "doc_number": "N-07097",
+    "vendor_id": "Apex Technologies",
+    "doc_date": "2025-02-17",
+    "total": 1123500,
+    "tax": 53500,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-098.pdf",
+    "split": "holdout",
+    "mode": "ocr",
+    "case": "noise",
+    "duplicate": false,
+    "doc_number": "007098",
+    "vendor_id": "Vertex Studio",
+    "doc_date": "2025-03-18",
+    "total": 1209600,
+    "tax": 129600,
+    "items": null,
+    "complete": true
+  },
+  {
+    "file": "paper-099.pdf",
+    "split": "holdout",
+    "mode": "native",
+    "case": "enquiry",
+    "duplicate": false,
+    "doc_number": "ST/7099",
+    "vendor_id": "Fictional Paper Works",
+    "doc_date": "2025-04-19",
+    "total": 1286200,
+    "tax": 196200,
+    "items": [
+      545000,
+      545000
+    ],
+    "complete": false
+  }
+]

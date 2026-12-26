@@ -56,6 +56,7 @@ def run():
                 )
 
             with (
+                patch.object(e, "gate", e.ProviderGate()),
                 patch.object(e.httpx, "post", side_effect=request) as post,
                 patch.dict(os.environ, GEMINI_KEY="" if label == "no key" else "stub"),
             ):
@@ -85,6 +86,12 @@ def run():
             print(f"{name}: {n}/{len(cases)} ({n / len(cases):.1%})")
 
         assert (passed, valid, math, fallback) == (7, 2, 6, 5)
+        expected = json.loads(Path("evaluation/provider.json").read_text())
+        assert (
+            expected["cases"],
+            expected["valid_responses"],
+            expected["fallbacks"],
+        ) == (passed, valid, fallback)
         print("Invalid output fallback 2/2 | all injected failures 5/5")
 
 
@@ -174,6 +181,7 @@ if __name__ == "__main__":
         ),
     ):
         import db
+
         run()
         benchmark()
         import db

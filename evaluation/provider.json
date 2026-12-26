@@ -1,0 +1,1 @@
+{"kind":"simulated http transport","cases":7,"valid_responses":2,"fallbacks":5,"injected_failures":5,"malformed_or_incomplete":2,"safely_rejected":2,"api_inr":0,"live_model":"not exercised"}
