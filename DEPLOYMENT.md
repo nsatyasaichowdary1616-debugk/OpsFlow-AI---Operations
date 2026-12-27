@@ -21,6 +21,17 @@ The public branch is intentionally independent of the interactive application. I
 
 GitHub accepted branch `opsflow-showcase` but returned HTTP 403 when the integration attempted to enable Pages. An owner can select **Settings → Pages → Deploy from a branch → opsflow-showcase → / (root) → Save**. Verify the URL GitHub returns in a signed-out browser. Check that the four scenes load and that the Network tab shows no API calls. Do not point Pages at main. Disable Pages to roll back publication.
 
+## Vercel showcase
+
+1. Sign in to Vercel and choose **Add New → Project** in an eligible personal Hobby workspace. Import the OpsFlow GitHub repository from main. Stop if a paid plan or payment method is required.
+2. Set **Root Directory** to **showcase**. Set the framework to **Other**. Leave build and install commands empty. The [configuration](showcase/vercel.json) sets **Output Directory** to **public**. Do not add environment variables, integrations or API rewrites.
+3. Deploy. In a signed-out browser check the three screenshot tabs, mobile navigation, video playback, architecture disclosures and source links. Verify /api/v1/state and /.env return 404. No production URL is claimed until this succeeds.
+4. To roll back, promote the previous verified static deployment or disable the project. Keep the interactive service private.
+
+For an isolated upload without granting repository access, extract the static-only ZIP and run `npx vercel --prod` from the directory containing vercel.json. Choose a new project in the personal free workspace. The CLI requires account authentication.
+
+For a local preview run `python -m http.server 4173 --bind 127.0.0.1 --directory showcase/public`. The public folder contains no scripts, private API endpoints, credentials or server functions. The local Python server alone does not add Vercel headers. The [showcase checks](tests/showcase.py) emulate them.
+
 ## Local and test commands
 
 Extract the entire ZIP before using PowerShell on Windows with Python 3.12.
@@ -117,7 +128,7 @@ Consulted official documentation during the sprint. Recheck terms at provisionin
 | [Neon](https://neon.com/pricing) | Free pricing reviewed listed 100 CU-hours and 1 GB per project, 5 GB egress, idle scale-to-zero after 5 minutes. | Candidate for a private trial. Expect cold starts and quota suspension. |
 | [Supabase](https://supabase.com/pricing) | Free plan listed 500 MB database, 1 GB storage, two active projects, pause after one inactive week. | Alternative combined staging option. Verify S3 compatibility and private access first. |
 | [Render](https://render.com/docs/free) | 750 web instance hours per workspace per month, sleep after 15 idle minutes, ephemeral filesystem. Free databases expire after 30 days. | Web trial only. No persistent SQLite or background processing assumption. |
-| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free plan with usage limits and eligibility restrictions. | Single-origin hosting avoids an additional service. |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free plan with usage limits and eligibility restrictions. | Use only for the isolated, read-only personal showcase. |
 | [R2](https://developers.cloudflare.com/r2/pricing/) | Standard storage includes 10 GB-month, 1 million class A and 10 million class B operations monthly. Overage can be billable. | Disabled. Never activate billing for this demo. |
 | [n8n Community](https://docs.n8n.io/hosting/community-edition-features/) | Self-hosted software requires a running machine and operational maintenance. | Private local integration or disposable CI. |
 | [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) | Available on public repositories with GitHub Free, soft bandwidth limit of 100 GB/month. | Static synthetic showcase only. |

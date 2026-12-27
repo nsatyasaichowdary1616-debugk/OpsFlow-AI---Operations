@@ -4,7 +4,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 
 ![DEMO / SIMULATED MODE · ₹0 Local Spend · FastAPI + React / TypeScript · PostgreSQL / SQLite · n8n adapters](docs/stack.svg)
 
-[85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
+[Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
 
 **Why does a valid ₹48,500 invoice stop at stage 09?** The subtotal and tax reconcile, but the amount exceeds the vendor’s ₹35,000 approval limit. A reviewer can inspect the source, correct fields and resume processing without uploading the file again.
 
@@ -94,6 +94,10 @@ The API stores the attachment by SHA-256. It commits the document, draft, idempo
 
 ## Quick start
 
+For public portfolio hosting, select **showcase** as the Vercel Root Directory. Its static output contains synthetic screenshots, expandable architecture notes and a captioned video. It has no API access or live upload controls. See [deployment and rollback](DEPLOYMENT.md#vercel-showcase).
+
+For the interactive app, the demo label appears in the footer. Build with `VITE_SHOW_DEMO_BANNER=true` to restore the header badge. This flag only changes presentation.
+
 Run commands from the repository root. Open [the local app](http://127.0.0.1:8091) after startup, or use the address printed by the launcher. Keep the unauthenticated demo private and use synthetic files.
 
 | Environment | Start |
@@ -171,7 +175,7 @@ bash tests/verify.sh
 
 The script installs frontend dependencies, checks TypeScript, builds the UI and runs SQLite, extraction, signature, migration and isolated Chromium tests. For PostgreSQL parity, set `TEST_DATABASE_URL` to a **fresh disposable database** and run `python -m pytest -q`. Tests reset records.
 
-Run `python evaluate.py` for the small regression suite and `python score.py` for the [80-document synthetic holdout](EVALUATION.md). Each key field matched on 56/56 complete text invoices and 11/16 scans. Five scan failures required review. Hosted model accuracy remains unmeasured.
+Run `python evaluate.py` for the small regression suite and `python score.py` for the [80-document synthetic holdout](EVALUATION.md). Each key field matched on 56/56 complete text invoices and 16/16 scans after enabling Tesseract orientation detection. This rerun uses previously inspected synthetic cases. Hosted model accuracy remains unmeasured.
 
 ## Production Verification Checklist
 
@@ -180,8 +184,8 @@ Run `python evaluate.py` for the small regression suite and `python score.py` fo
 | 🟢 Verified | Local app and CI | SQLite, PostgreSQL 16, four browser engines or channels, standalone Docker, offline snapshot and Windows launcher restart. See [test evidence](VERIFICATION.md). |
 | 🟢 Verified | Disposable n8n and MinIO | Both signed workflows passed runtime tests. Private bucket tests covered tags, download integrity and cleanup. Verify managed infrastructure separately. |
 | 🔵 Implemented | Provider adapter | Validate structured output, record fallback reasons and bound retries. Confirm actual account quotas before enabling. |
-| 🟡 Partial | AI extraction | Improve scan handling, benchmark new independent invoices with an authorized provider and calibrate confidence. |
+| 🟡 Partial | AI extraction | Test new scan layouts, benchmark new independent invoices with an authorized provider and calibrate confidence. |
 | 🟡 Partial | IMAP and SMTP | TLS loopback passed. External sandbox delivery and recovery require dedicated accounts. |
-| 🔴 Blocked | Static hosting | Repository owner must enable Pages on the isolated synthetic branch. See [deployment](DEPLOYMENT.md). |
+| 🔴 Blocked | Static hosting | The [read-only showcase](showcase/) is ready to import on Vercel. Account access and public URL verification remain pending. See [deployment](DEPLOYMENT.md). |
 | ⚪ Pending | Platform coverage | Manually test the extracted ZIP on Windows, private Codespaces and Apple Safari. |
 | ⚪ Pending | Production | Verify TLS, identity controls, managed storage recovery, retention, sustained load and worker monitoring before release. |

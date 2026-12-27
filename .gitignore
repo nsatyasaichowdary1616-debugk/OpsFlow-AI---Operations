@@ -19,3 +19,4 @@ uploads/
 .ruff_cache/
 evaluation/pdfs/
 identities.json
+.vercel/

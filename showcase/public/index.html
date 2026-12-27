@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="icon.svg" />
+    <title>OpsFlow AI · Invoice operations</title>
+    <meta
+      name="description"
+      content="Follow a synthetic invoice from intake to human approval, duplicate prevention and replay in OpsFlow AI."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b
+          ><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+            <path fill="#4f46e5" d="M14 1 28 8 14 15 0 8Z" />
+            <path
+              stroke="#4f46e5"
+              stroke-width="3"
+              fill="none"
+              d="m1 13 13 7 13-7M1 19l13 7 13-7"
+            /></svg
+          >OpsFlow AI</b
+        >
+        <a href="#architecture">Architecture</a
+        ><a
+          href="https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <small>READ-ONLY DEMO &nbsp; / &nbsp; SYNTHETIC DATA</small>
+          <h1>Invoice operations</h1>
+          <p>
+            Follow a ₹48,500 invoice through validation, review and simulated
+            delivery.
+          </p>
+        </div>
+        <a class="primary" href="#walkthrough"
+          >▶︎ &nbsp; Watch walkthrough · 1:25</a
+        >
+      </div>
+      <section class="viewer" aria-label="Application screenshots">
+        <input type="radio" name="view" id="overview" checked /><label
+          for="overview"
+          >Overview</label
+        >
+        <input type="radio" name="view" id="review" /><label for="review"
+          >Workbench</label
+        >
+        <input type="radio" name="view" id="analytics" /><label for="analytics"
+          >Analytics</label
+        >
+        <figure>
+          <a href="overview.png"
+            ><img
+              src="overview.png"
+              alt="Expand dashboard with 38 seeded documents and the 11-stage workflow"
+          /></a>
+          <figcaption>
+            38 seeded documents · The dashboard shows illustrative activity.
+            Select any screenshot to enlarge it.
+          </figcaption>
+        </figure>
+        <figure>
+          <a href="workbench.png"
+            ><img
+              src="workbench.png"
+              alt="Expand the invoice workbench and approval decision"
+          /></a>
+          <figcaption>
+            ₹41,101.69 + ₹7,398.31 = ₹48,500. The amount exceeds the vendor’s
+            ₹35,000 limit, so stage 09 requires approval.
+          </figcaption>
+        </figure>
+        <figure>
+          <a href="analytics.png"
+            ><img src="analytics.png" alt="Expand analytics and service health"
+          /></a>
+          <figcaption>
+            Operational metrics exclude seeded records. Dashboard charts
+            illustrate the sample workspace.
+          </figcaption>
+        </figure>
+      </section>
+      <section id="walkthrough">
+        <small>RECORDED WORKFLOW</small>
+        <h2>From intake to replay</h2>
+        <video
+          controls
+          playsinline
+          preload="metadata"
+          poster="workbench.png"
+          src="walkthrough.mp4"
+          aria-label="Silent walkthrough with on-screen captions"
+        ></video>
+        <p>
+          Recorded locally with PDF text extraction and simulated email. No
+          hosted AI or external delivery runs here.
+        </p>
+      </section>
+      <section id="architecture">
+        <small>ARCHITECTURE</small>
+        <h2>How the workflow works</h2>
+        <details open>
+          <summary>01–04 &nbsp; Intake and extraction</summary>
+          <p>
+            FastAPI assigns a correlation ID and computes SHA-256. Local PDF
+            extraction, Tesseract or an optional model adapter supplies
+            structured fields. Failed extraction goes to review.
+          </p>
+        </details>
+        <details>
+          <summary>05–08 &nbsp; Validation and storage</summary>
+          <p>
+            Integer-paise checks catch arithmetic errors. File hashes and
+            invoice business keys link duplicates to the original. A worker
+            refreshes the CSV mirror after the SQLite or PostgreSQL commit.
+          </p>
+        </details>
+        <details>
+          <summary>09–11 &nbsp; Review, delivery and audit</summary>
+          <p>
+            A reviewer or signed n8n callback resumes the pending revision.
+            Approval unlocks the outbox. The audit trail retains the original
+            failure and subsequent replay under one trace ID.
+          </p>
+        </details>
+        <footer>
+          <a
+            href="https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/blob/main/EVALUATION.md"
+            >Extraction evaluation ↗</a
+          ><a
+            href="https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/blob/main/VERIFICATION.md"
+            >Test evidence ↗</a
+          >
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>

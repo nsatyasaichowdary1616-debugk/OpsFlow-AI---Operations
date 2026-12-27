@@ -31,3 +31,7 @@ Linked the evaluation manifest, error analysis, recovery, security and operation
 ## Resume verification
 
 Recovered the missing handoff file from repository evidence and the sprint brief. Checked the private demo readiness endpoint and confirmed SQLite demo mode. [Run 52055464212](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/52055464212) passed all five jobs after adding ZIP extraction, a missing-file diagnostic and Microsoft Edge on Windows. Reviewed the captioned cut against the recorded application. Static hosting remains disabled.
+
+## Portfolio release
+
+Moved the simulation notice to the footer by default, added an opt-in header and checked both builds. Preserved production reset restrictions and added explicit cancel, focus, progress and notification states. Enabled Tesseract automatic orientation detection and measured a regression rerun on the original corpus. Added the isolated static Vercel project, restrictive response headers and browser checks. External Gemini evaluation and Vercel publication still require authorized account access.

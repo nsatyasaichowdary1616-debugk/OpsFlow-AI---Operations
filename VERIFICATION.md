@@ -19,6 +19,10 @@
 | Archive and recovery | 🟢 Verified | From a fresh ZIP extraction on Linux, tested split GST, duplicate linkage, mismatch correction, replay and SQLite backup/restore. The restored trace showed Ingested, Fields saved and Checks replayed under one correlation ID. |
 | Other environments | ⚪ Pending | Manual Windows desktop, Codespaces and public deployment need independent evidence. |
 
+## Public showcase
+
+Run `python tests/showcase.py` with Playwright Chromium installed. The test serves only the configured Vercel output with the declared security headers. It checks the static asset list, three views, screen widths of 1366 and 390 px, architecture navigation, video integrity and same-origin GET requests. Local H.264 Chromium also checked 85-second video metadata. This does not verify Vercel hosting.
+
 ## Browser matrix
 
 | Engine or browser | Status | Scope |
@@ -32,7 +36,7 @@ The Chromium suite covers PDF rendering, arithmetic edits, approval, rejection, 
 
 ## Extraction and safety evaluation
 
-[Held-out evaluation](EVALUATION.md) covers 80 synthetic documents. All final payloads passed schema validation including fallback. For each scored header field, complete native invoices matched 56/56 and scans 11/16. Duplicate precision and recall were both 8/8 with no false positives or unintended approvals. This measures local extraction only.
+[Held-out evaluation](EVALUATION.md) covers 80 synthetic documents. All final payloads passed schema validation including fallback. For each scored header field, complete native invoices matched 56/56 and scans 16/16 on a regression rerun with orientation detection. Duplicate precision and recall were both 8/8 with no false positives or unintended approvals. This measures local extraction only.
 
 ### Small development regression suite
 

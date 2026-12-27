@@ -6,12 +6,12 @@
 | --- | --- | --- | --- |
 | 0 · Recovery | Historical checks | 🟢 Verified · b658c78 saved, 23 tests per engine repeated | Keep existing data private |
 | 1 · AI | Structured adapter | 🟡 Partial · bounded calls, strict output, typed extras, safe fallback | Authorized live model and quota |
-| 2 · Evaluation | Five development files | 🟢 Verified · 100 synthetic documents, 80 scored | OCR missed quality targets. Independent data needed |
+| 2 · Evaluation | Five development files | 🟢 Verified · 100 synthetic documents, 80 scored | 16/16 scans matched on rerun. Independent data needed |
 | 3 · Workflows | Signature nodes only | 🟢 Verified · two n8n workflows, eight runtime checks | Self-hosted production operations |
 | 4 · Mail | Test doubles | 🟡 Partial · TLS IMAP and SMTP loopback, multiple attachments and uncertain delivery | External dedicated sandbox |
 | 5 · Access | Shared role keys | 🟡 Partial · individual tokens, session expiry, roles, isolated static artifact | Public security review and managed identity |
 | 6 · Storage | Local blobs | 🟡 Partial · PostgreSQL 16 and private MinIO test bucket passed | Managed database and cloud bucket |
-| 7 · Deployment | Private preview | 🔴 Blocked · static branch ready. GitHub denied Pages activation | Repository owner must enable Pages |
+| 7 · Deployment | Private preview | 🔵 Implemented · isolated Vercel showcase, desktop and mobile checks | Vercel account access and signed-out URL check |
 | 8 · Monitoring | Seeded metrics | 🟢 Verified · operations aggregates exclude seeded and legacy records | Monitor a deployed worker over time |
 | 9 · UI | Chromium | 🟢 Verified · Chromium, Firefox, WebKit and Edge workflow checks | Manual Windows and actual Safari |
 | 10 · QA | 23 tests per engine | 🟢 Verified · 32 per engine, build, Docker and Windows CI | Manual Windows desktop and Codespaces |
