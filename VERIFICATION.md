@@ -6,7 +6,7 @@
 
 | Scope | Result | Evidence |
 | --- | --- | --- |
-| API and database | 🟢 Verified | 32/32 on SQLite and 32/32 on disposable PostgreSQL 16. Includes all 15 baseline tests. Both used local attachment storage. |
+| API and database | 🟢 Verified | 36/36 on SQLite and 36/36 on disposable PostgreSQL 16. Includes all 15 baseline tests. Both used local attachment storage. |
 | Contention and recovery | 🟢 Verified | Simultaneous submissions, stale decisions, 5 MiB boundary, saturated extraction guard, injected DB error after writes, rollback and retry. |
 | Persistence | 🟢 Verified | Repeat migration, schema inspection, audit immutability, SQLite copy/restore and overwrite refusal. CSV bytes match committed API projection, go stale after a new commit and match again after worker tick. |
 | Security | 🟢 Verified | Missing credentials and operator decisions denied, reviewer policy change denied, redacted validation and rejection examples, exact signature and expiry checks. This is test coverage, not a penetration test. |
@@ -18,6 +18,10 @@
 | Hosted CI | 🟢 Verified | [All five jobs](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/52055464212) passed. Windows tested an incomplete copy, an extracted ZIP path containing spaces, two launches with retained state and the Edge workflow. |
 | Archive and recovery | 🟢 Verified | From a fresh ZIP extraction on Linux, tested split GST, duplicate linkage, mismatch correction, replay and SQLite backup/restore. The restored trace showed Ingested, Fields saved and Checks replayed under one correlation ID. |
 | Other environments | ⚪ Pending | Manual Windows desktop, Codespaces and public deployment need independent evidence. |
+
+## Split hosting checks
+
+[Configuration tests](tests/test_hosting.py) cover URL normalization, SQLite rejection in hosted mode, reset denial, preflight, session login and protected state on disposable PostgreSQL. The local two-origin Chromium smoke run used a separate Vite build and the Procfile command with a dynamic port. Sign-in, hidden reset, simulated extraction, correlation ID and duplicate linking passed. No managed host or live credential was used.
 
 ## Public showcase
 

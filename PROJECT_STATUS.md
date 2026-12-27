@@ -11,10 +11,10 @@
 | 4 · Mail | Test doubles | 🟡 Partial · TLS IMAP and SMTP loopback, multiple attachments and uncertain delivery | External dedicated sandbox |
 | 5 · Access | Shared role keys | 🟡 Partial · individual tokens, session expiry, roles, isolated static artifact | Public security review and managed identity |
 | 6 · Storage | Local blobs | 🟡 Partial · PostgreSQL 16 and private MinIO test bucket passed | Managed database and cloud bucket |
-| 7 · Deployment | Private preview | 🟢 Verified · [Vercel showcase](https://opsflow-intelligence.vercel.app/) | Interactive hosting remains private |
+| 7 · Deployment | Private preview | 🟢 Verified · [Vercel showcase](https://opsflow-intelligence.vercel.app/) | Split setup tested locally. Managed deployment pending |
 | 8 · Monitoring | Seeded metrics | 🟢 Verified · operations aggregates exclude seeded and legacy records | Monitor a deployed worker over time |
 | 9 · UI | Chromium | 🟢 Verified · Chromium, Firefox, WebKit and Edge workflow checks | Manual Windows and actual Safari |
-| 10 · QA | 23 tests per engine | 🟢 Verified · 32 per engine, build, Docker and Windows CI | Manual Windows desktop and Codespaces |
+| 10 · QA | 23 tests per engine | 🟢 Verified · 36 per engine, build, Docker and Windows CI | Manual Windows desktop and Codespaces |
 | 11 · Documentation | Scattered setup notes | 🔵 Implemented · linked operations, security and setup guides | Recheck provider terms at provisioning |
 | 12 · Walkthrough | Written scripts | 🟢 Verified · recorded running application using synthetic data | Live AI and external mail excluded |
 

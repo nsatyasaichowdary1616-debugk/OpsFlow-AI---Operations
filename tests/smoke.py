@@ -5,6 +5,10 @@ import uvicorn
 
 with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
     os.environ.update(
+        ENABLE_RESET_ENDPOINT="true",
+        DEMO_MODE="true",
+        HOSTED="false",
+        CORS_ORIGINS="",
         MODE="demo",
         DATA_DIR=directory,
         PROVIDER="local",

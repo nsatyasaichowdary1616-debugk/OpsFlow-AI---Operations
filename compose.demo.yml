@@ -4,6 +4,7 @@ services:
     build: .
     environment:
       MODE: demo
+      ENABLE_RESET_ENDPOINT: "true"
       DEMO_AI: "0"
       PROVIDER: local
       LOCAL_EXTRACT: "0"

@@ -2,6 +2,8 @@
 
 Separate the private single-origin React and FastAPI service from the public static showcase. Never route the public hostname to the demo database. Use disposable databases for tests.
 
+For the separate authenticated Vercel and FastAPI deployment follow [split hosting](README.md#split-hosting). The public showcase stays independent.
+
 ## Serving model
 
 ```mermaid
@@ -84,7 +86,7 @@ Run `python -m pytest -q` with TEST_DATABASE_URL set only to a fresh disposable 
 ## Private staging
 
 1. Build a private single-origin service. Provision an empty database with a dedicated role, verified TLS, and a private bucket. Configure the [environment](ENVIRONMENT_SETUP.md) from a secret manager. Use a new workspace identity file. Keep both mail switches off.
-2. Install dependencies, compile the UI and start only on the internal interface. The example presumes injected live settings including DATABASE_URL and S3_ENDPOINT. Never start a public service with MODE=demo.
+2. Install dependencies, compile the UI and start only on the internal interface. The example presumes injected live settings including DATABASE_URL and S3_ENDPOINT. Never expose an unauthenticated local demo.
 
 ```bash
 export MODE=production PROVIDER=local ENABLE_IMAP=0 ALLOW_SMTP_SEND=0
@@ -96,7 +98,7 @@ python -m uvicorn api:app --host 127.0.0.1 --port 8091 --no-access-log --limit-c
 ```
 
 3. Start one `python worker.py` process with the **same** runtime configuration and shared data directory. Restrict ingress to the HTTPS proxy. Verify ready, protected state returning 401 without credentials, role access, uploads, replay, persisted decisions, duplicate links, audit, export and mobile refresh using synthetic files only.
-4. For a Render trial, choose a private test repository connection and Docker runtime, configure protected variables and health path /ready. Do not attach a payment method. Keep the service private behind an access gateway. The free web service alone cannot provide a durable shared worker filesystem. Do not enable mail or use it as durable invoice storage. For a separate Vercel frontend, configure same-origin rewrites to the private API and SPA fallback. No client secret belongs in a build.
+4. For a Render trial, choose a private test repository connection and Docker runtime, configure protected variables and health path /ready. Do not attach a payment method. Keep the service private behind an access gateway. The free web service alone cannot provide a durable shared worker filesystem. Do not enable mail or use it as durable invoice storage. For a separate Vercel frontend, use the dedicated live build and exact origin policy. No client secret belongs in a build.
 
 ## Backup, restore and rollback
 

@@ -9,8 +9,12 @@ import webbrowser
 
 def main():
     os.chdir(Path(__file__).resolve().parent)
-    os.environ.update(MODE="demo", DEMO_AI="0", DATA_DIR="demo-data",
-                      DATABASE_URL="sqlite:///demo-data/ops.db", S3_ENDPOINT="", PROVIDER="local")
+    os.environ.setdefault("ENABLE_RESET_ENDPOINT", "true")
+    os.environ.update(
+        MODE="demo", DEMO_MODE="true", DEMO_AI="0", DATA_DIR="demo-data",
+        DATABASE_URL="sqlite:///demo-data/ops.db", S3_ENDPOINT="", PROVIDER="local",
+        HOSTED="false", CORS_ORIGINS="",
+    )
     import uvicorn
     from api import app
 

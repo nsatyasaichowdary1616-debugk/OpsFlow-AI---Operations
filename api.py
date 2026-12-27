@@ -1,5 +1,7 @@
 from engine import *
 import identities
+import hosting
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Request, Header, UploadFile
 from fastapi.responses import JSONResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,9 +15,9 @@ import base64, hmac, io, csv, email.message, smtplib, ssl
 
 
 def config():
-    if os.getenv("MODE", "demo") not in ("production", "demo"):
-        raise RuntimeError("MODE must be demo or production")
-    if not demo:
+    if hosting.hosted and not hosting.origins:
+        raise RuntimeError("Set CORS_ORIGINS to the exact hosted frontend origin")
+    if hosting.hosted or not demo:
         if (
             pg
             and engine.url.host not in ("db", "localhost", "127.0.0.1")
@@ -35,11 +37,10 @@ def config():
             "REVIEWER_KEY",
             "WEBHOOK_SECRET",
             "DATABASE_URL",
-            "S3_ENDPOINT",
-            "AWS_ACCESS_KEY_ID",
-            "AWS_SECRET_ACCESS_KEY",
         ]
-        if os.getenv("PROVIDER") in ("openai", "gemini"):
+        if not demo or os.getenv("S3_ENDPOINT"):
+            required += ["S3_ENDPOINT", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"]
+        if not demo and os.getenv("PROVIDER") in ("openai", "gemini"):
             required += ["MODEL", os.environ["PROVIDER"].upper() + "_KEY"]
         if os.getenv("VIEWER_KEY") and (
             len(os.environ["VIEWER_KEY"]) < 24
@@ -119,7 +120,11 @@ async def invalid(req, exc):
 async def protect(req: Request, call_next):
     path = req.url.path
     if path.startswith("/api/"):
-        if req.headers.get("sec-fetch-site") == "cross-site":
+        origin = req.headers.get("origin")
+        if origin not in hosting.origins and (
+            req.headers.get("sec-fetch-site") == "cross-site"
+            or (origin and origin != str(req.base_url).rstrip("/"))
+        ):
             return failure(403, "Cross-site request")
         if req.method == "POST" and (
             not req.headers.get("content-length", "").isdigit()
@@ -141,7 +146,7 @@ async def protect(req: Request, call_next):
         bucket.append(t)
         req.state.role = "admin"
         req.state.actor = "demo-reviewer"
-        if not demo:
+        if hosting.hosted or not demo:
             key = req.headers.get("X-API-Key", "").encode()
             if path == p + "/hook":
                 req.state.role = req.state.actor = "n8n"
@@ -232,6 +237,22 @@ async def telemetry(req: Request, call_next):
         trace.reset(token)
 
 
+# Wrap auth and telemetry so browser preflights need no credentials and
+# allowlisted clients can read errors and correlation IDs on failed requests.
+if hosting.origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(hosting.origins),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"],
+        expose_headers=["X-Correlation-ID"],
+    )
+
+
+def reset_enabled():
+    return demo and not hosting.hosted and hosting.flag("ENABLE_RESET_ENDPOINT")
+
+
 def smtp_enabled():
     return (
         not demo
@@ -255,7 +276,8 @@ def ready():
 @app.get("/health")
 def health():
     with tx(False) as c:
-        return {"ready": bool(get(c, settings, "epoch"))}
+        check(bool(get(c, settings, "epoch")), "Not initialized", 503)
+        return {"ready": True}
 
 
 def read(c, id):
@@ -285,6 +307,8 @@ def state(req: Request):
             vendors=get(c, settings, "vendors"),
             rules=get(c, settings, "rules"),
             demo=demo,
+            reset_enabled=reset_enabled(),
+            auth_required=hosting.hosted or not demo,
             actor=req.state.actor,
             role=req.state.role,
             smtp=smtp_enabled(),
@@ -295,7 +319,7 @@ def state(req: Request):
 
 @app.post(p + "/reset")
 def reset():
-    check(demo, "Demo only", 403)
+    check(reset_enabled(), "Reset disabled", 403)
     seed(True)
     return {"ok": True}
 

@@ -1,6 +1,10 @@
 import os, tempfile, secrets
 
 os.environ.update(
+    ENABLE_RESET_ENDPOINT="true",
+    DEMO_MODE="true",
+    HOSTED="false",
+    CORS_ORIGINS="",
     PROVIDER="local",
     LOCAL_EXTRACT="0",
     DEMO_AI="0",

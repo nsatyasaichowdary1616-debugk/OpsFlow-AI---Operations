@@ -56,9 +56,13 @@ import {
 } from "lucide-react";
 const showDemoBanner = import.meta.env.VITE_SHOW_DEMO_BANNER === "true";
 const demoLabel = "DEMO / SIMULATED MODE";
-const base = import.meta.env.VITE_API_BASE || "/api/v1";
-if (!/^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(base))
-  throw Error("Use a same-origin API path");
+const base = (import.meta.env.VITE_API_BASE || "/api/v1").replace(/\/$/, "");
+if (
+  !/^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(base) &&
+  !/^https:\/\/[a-zA-Z0-9.-]+(:\d+)?\/api\/v1$/.test(base) &&
+  !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/api\/v1$/.test(base)
+)
+  throw Error("Use a same-origin path or an HTTPS API URL ending in /api/v1");
 let accessToken = sessionStorage.getItem("ops-session") || "";
 sessionStorage.removeItem("opskey");
 const routes: any = {
@@ -1518,7 +1522,7 @@ function App() {
           </React.Fragment>
         ))}
         <div className="bottom">
-          {state.demo ? (
+          {state.reset_enabled && (
             <button
               title="Reset & Seed Demo Data"
               onClick={() => {
@@ -1529,7 +1533,8 @@ function App() {
               <RotateCcw />
               Reset & Seed Demo Data
             </button>
-          ) : (
+          )}
+          {state.auth_required && (
             <button
               onClick={() => {
                 api("/logout", {})
@@ -1610,12 +1615,14 @@ function App() {
               <div className="between">
                 <h1>Operations overview</h1>
                 <div className="actions">
-                  {state.demo && (
-                    <>
-                      <button onClick={() => M("reset")}>
-                        <RotateCcw />
-                        Reset &amp; Seed Demo Data
-                      </button>
+                  {state.reset_enabled && (
+                    <button onClick={() => M("reset")}>
+                      <RotateCcw />
+                      Reset &amp; Seed Demo Data
+                    </button>
+                  )}
+                  {state.demo &&
+                    !["viewer", "operator"].includes(state.role) && (
                       <button
                         onClick={() =>
                           act("/simulate", {}, "Email received · Invoice added")
@@ -1624,8 +1631,7 @@ function App() {
                         <Mail />
                         Simulate Email Drop
                       </button>
-                    </>
-                  )}
+                    )}
                   <button
                     disabled={state.role === "viewer"}
                     className="primary"
@@ -1800,7 +1806,7 @@ function App() {
             </button>
             {modal === "upload" ? (
               drop
-            ) : modal === "reset" && state.demo ? (
+            ) : modal === "reset" && state.reset_enabled ? (
               <section>
                 <h3>Reset & Seed Demo Data</h3>
                 <p>

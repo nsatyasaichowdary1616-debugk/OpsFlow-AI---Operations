@@ -4,7 +4,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 
 ![DEMO / SIMULATED MODE · ₹0 Local Spend · FastAPI + React / TypeScript · PostgreSQL / SQLite · n8n adapters](docs/stack.svg)
 
-[Live read-only demo](https://opsflow-intelligence.vercel.app/) · [Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
+[Split hosting](#split-hosting) · [Live read-only demo](https://opsflow-intelligence.vercel.app/) · [Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
 
 **Why does a valid ₹48,500 invoice stop at stage 09?** The subtotal and tax reconcile, but the amount exceeds the vendor’s ₹35,000 approval limit. A reviewer can inspect the source, correct fields and resume processing without uploading the file again.
 
@@ -17,7 +17,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 | Check | Result | Evidence |
 | --- | --- | --- |
 | 11-stage pipeline | 🟢 Verified | [Intake through approval, email and audit](tests/browser.py) |
-| SQLite and PostgreSQL 16 | 🟢 Verified | **15/15 baseline tests, 32/32 total per database**, including [concurrent writes and recovery](tests/test_guards.py) |
+| SQLite and PostgreSQL 16 | 🟢 Verified | **15/15 baseline tests, 36/36 total per database**, including [concurrent writes and recovery](tests/test_guards.py) |
 | Chromium, Firefox, WebKit and Edge | 🟢 Verified | Review, rejection, duplicate linking and replay, plus layout checks at 1366, 820 and 390 px |
 | Extraction and fallback | 🟢 Verified | [Deterministic evaluation](evaluate.py) of five synthetic PDFs and seven simulated provider responses. All five injected provider failures triggered fallback. |
 | Post-commit CSV | 🟢 Verified | [Worker snapshot tests](tests/test_api.py) compare exported bytes, detect stale data and verify resynchronization |
@@ -72,7 +72,7 @@ The API stores the attachment by SHA-256. It commits the document, draft, idempo
 | 08–09 · Store and approve | Who can decide? | Save the draft before review. A reviewer can edit, approve or reject with a reason. Stale decisions return 409. Auto-approval requires an eligible document and enabled policy. |
 | 10–11 · Email and audit | Can a message leave the outbox? | Approval unlocks delivery. Dry-runs and simulated sends persist status locally. Audit events accumulate throughout the workflow. |
 
-**Replay** rechecks the current pending revision under its original `correlation_id`. It preserves earlier events. **Reset & Seed Demo Data** restores the 38-record workspace, clears active requests and jobs, and retains archived audit rows and stored attachments. Production disables reset.
+**Replay** rechecks the current pending revision under its original `correlation_id`. It preserves earlier events. **Reset & Seed Demo Data** restores the 38-record workspace, clears active requests and jobs, and retains archived audit rows and stored attachments. Only an explicitly enabled private demo can reset. The local launcher opts in unless overridden.
 
 <details>
 <summary><strong>Repository map and implementation details</strong></summary>
@@ -162,6 +162,59 @@ For n8n, sign the exact UTF-8 JSON payload with HMAC-SHA256 and send the lowerca
 Retry ingestion with the same key. For a failed decision callback, check the current version before retrying. The shared webhook secret authorizes both event types, so restrict access to the workflow editor.
 
 [Workflow demonstration](DEMO_SCRIPT.md) · [Sample files](samples/interview/) · [Captioned recording](docs/walkthrough.mp4)
+
+## Split hosting
+
+**Live App URL** — `<YOUR_AUTHENTICATED_VERCEL_URL>` (pending deployment). The existing public portfolio is a separate, read-only site. This procedure creates a second Vercel project for trusted users. The hosted demo is a shared workspace. Use synthetic documents only.
+
+**Cold starts** — Sleeping services can take longer to wake than the browser's request timeout. Open the API's `/health` first, wait for HTTP 200 and retry sign-in. Before retrying a timed-out write, inspect the document and execution logs. A sleeping worker cannot continuously poll mail.
+
+### 1. Provision the API and database
+
+Reserve a stable HTTPS frontend domain. Provision an empty PostgreSQL database and a dedicated role with permissions to create the schema and triggers. Set these variables on the backend using the host's secret manager. Replace every example value.
+
+| Backend variable | Setting |
+| --- | --- |
+| `HOSTED` | `true` requires PostgreSQL, an origin allowlist and authentication, including in demo mode |
+| `DATABASE_URL` | `postgresql://USER:PASSWORD@HOST:5432/DB?sslmode=verify-full&sslrootcert=system`. URL-encode credentials and use a trusted CA file if required by the provider. |
+| `CORS_ORIGINS` | Exact frontend origin such as `https://your-workspace.vercel.app`. Separate multiple trusted origins with commas. No paths or wildcards. |
+| `DEMO_MODE` | `true` for a seeded, authenticated demo with simulated extraction and mail. Leave legacy `MODE` unset. |
+| `ENABLE_RESET_ENDPOINT` | `false`. Hosted and production servers deny reset even if accidentally enabled. |
+| `ADMIN_KEY`, `REVIEWER_KEY`, `WEBHOOK_SECRET` | Three distinct high-entropy secrets. Generate each separately with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Optionally supply a distinct `VIEWER_KEY` for a trusted read-only reviewer. |
+| `PROVIDER`, `LOCAL_EXTRACT`, `DEMO_AI` | `local`, `0`, `0`. Known fixtures and labeled simulated OCR require no external calls. |
+| `ENABLE_IMAP`, `ALLOW_SMTP_SEND` | Both `0`. The hosted demo records dry-runs and simulated sends only. |
+| `DATA_DIR` | A writable persistent mount such as `/app/data` for attachments and CSV, or configure [private object storage](ENVIRONMENT_SETUP.md) for attachments. |
+
+PostgreSQL stores records and audit events. Ephemeral disks can lose original documents across restarts. Confirm your host supports persistent storage, verified TLS and your budget before creating resources. The default demo costs ₹0 in model calls. Hosting and storage can carry separate charges.
+
+### 2. Start FastAPI
+
+Use the repository root and [Dockerfile](Dockerfile) on Render, Railway or Fly.io. Keep one API instance because sessions are held in process. Render and Railway can supply `PORT`. On Fly.io match `internal_port` to `PORT` (default 8091). For a native Python 3.12 service use the [Procfile](Procfile) or the following shell commands.
+
+```bash
+python -m pip install -r requirements.txt
+HOSTED=true python -m uvicorn api:app --host 0.0.0.0 --port "${PORT:-8091}" --no-access-log --limit-concurrency 48
+```
+
+Startup runs migrations, then initializes the workspace once. The driver accepts `postgres://`, `postgresql://` and `postgresql+psycopg://`. Hosted startup fails on a missing or SQLite URL. The local launcher continues to use SQLite. Use separate databases for demo and production.
+
+Set the host health check to `GET /health`. It must return HTTP 200 and `{"ready":true}`. Confirm `/ready` reports `postgresql`, and an unauthenticated `GET /api/v1/state` returns 401. Use a separate worker with the same environment and shared storage for CSV refresh and optional mailbox jobs.
+
+### 3. Build the authenticated frontend
+
+Run these commands from a clean checkout with Node 22.12+ in Bash. Use the API's actual HTTPS URL. The frontend never receives database credentials, login keys, mail credentials or webhook secrets.
+
+```bash
+npm ci
+VITE_API_BASE=https://your-api.example.com/api/v1 npm run build:live
+npx vercel --cwd live/site --prod
+```
+
+Select a **new** Vercel project, framework **Other**. Deploy only the generated `live/site` folder. It contains a prebuilt `public` directory, SPA routing and a content security policy allowing the chosen API. Rebuild when the API URL changes. The repository root and `showcase/` remain configured for the static portfolio.
+
+Set `CORS_ORIGINS` to the final Vercel origin and restart the API if it changed. Sign in with a trusted reviewer credential, upload a synthetic invoice twice, confirm the duplicate link and verify that reset is absent. Test a deep-link refresh and attachment download after restart.
+
+For real processing, `DEMO_MODE=false` requires an independent database, private S3 storage and [production credentials](ENVIRONMENT_SETUP.md). Production uses local parsing or manual review by default. It never fabricates invoice fields. Live provider calls and SMTP require separate explicit configuration. Review [security and recovery](DEPLOYMENT.md) before enabling them.
 
 ## Build, test and operate
 

@@ -14,10 +14,12 @@ import os, pathlib, json, datetime, uuid
 import sqlalchemy as s
 from contextlib import contextmanager
 
-demo = os.getenv("MODE", "demo") == "demo"
+import hosting
+
+demo = hosting.demo_mode()
 root = pathlib.Path(os.getenv("DATA_DIR", "data"))
 root.mkdir(exist_ok=True, parents=True)
-url = os.getenv("DATABASE_URL", "sqlite:///" + str(root / "ops.db"))
+url = hosting.database_url("sqlite:///" + str(root / "ops.db"), hosting.hosted or not demo)
 pg = url.startswith("postgresql")
 engine = s.create_engine(
     url,

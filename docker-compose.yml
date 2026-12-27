@@ -5,7 +5,7 @@ x-api: &backend
     - path: .env
       required: false
   environment:
-    MODE: ${MODE:-demo}
+    MODE: ${MODE:-}
     DATABASE_URL: postgresql+psycopg://ops:${DB_PASSWORD:?Set in .env}@db:5432/ops
     S3_ENDPOINT: http://minio:9000
     AWS_ACCESS_KEY_ID: ${MINIO_USER:?Set in .env}
