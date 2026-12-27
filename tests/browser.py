@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
-import os
+import os, tempfile
+from pathlib import Path
 
 with sync_playwright() as pw:
     name = os.getenv("TEST_BROWSER", "chromium")
@@ -21,14 +22,14 @@ with sync_playwright() as pw:
     page.locator(".steps button").last.wait_for()
     page.get_by_text("DEMO / SIMULATED MODE", exact=True).wait_for()
     page.wait_for_timeout(1800)
-    page.screenshot(path="/tmp/ops-overview.png")
+    page.screenshot(path=Path(tempfile.gettempdir()) / "ops-overview.png")
     click("Open workbench")
     page.get_by_text("Extracted fields").wait_for()
     page.wait_for_function(
         """() => document.querySelector('img[alt="Source preview"]')?.naturalWidth > 0"""
     )
     page.wait_for_timeout(1500)
-    page.screenshot(path="/tmp/desk.png")
+    page.screenshot(path=Path(tempfile.gettempdir()) / "desk.png")
     click("Overview")
     click("Simulate Email Drop")
     settle()
@@ -118,7 +119,7 @@ with sync_playwright() as pw:
     assert page.evaluate("document.body.scrollWidth") <= 390
     assert page.locator(".simulation").is_visible()
     page.wait_for_timeout(1600)
-    page.screenshot(path="/tmp/mobile.png")
+    page.screenshot(path=Path(tempfile.gettempdir()) / "mobile.png")
     page.route(
         "**/api/v1/state", lambda r: r.fulfill(status=503, json={"detail": "offline"})
     )
@@ -139,7 +140,6 @@ with sync_playwright() as pw:
     offline = b.new_page(offline=True)
     requests = []
     offline.on("request", lambda r: requests.append(r.url))
-    from pathlib import Path
 
     offline.set_content(Path("OFFLINE_DEMO.html").read_text(encoding="utf8"))
     assert offline.locator("section").count() == 4 and not requests

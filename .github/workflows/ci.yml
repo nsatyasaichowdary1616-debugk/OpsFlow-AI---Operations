@@ -40,6 +40,15 @@ jobs:
           python-version: "3.12"
       - shell: pwsh
         run: |
+          git archive --format=zip --output="$env:RUNNER_TEMP/release.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP/release.zip" -DestinationPath "$env:RUNNER_TEMP/OpsFlow extracted"
+          Set-Location "$env:RUNNER_TEMP/OpsFlow extracted"
+          $probe = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/incomplete"
+          Copy-Item Start-OpsFlow.cmd $probe
+          Push-Location $probe
+          $message = cmd.exe /d /c "echo.| Start-OpsFlow.cmd"
+          if ($LASTEXITCODE -eq 0 -or !($message -match "Extract All")) { throw "Missing-file guard" }
+          Pop-Location
           python -m compileall -q -x "(node_modules|dist)" .
           if ($LASTEXITCODE) { throw "Python syntax" }
           $env:OPSFLOW_NO_BROWSER="1"
@@ -62,6 +71,14 @@ jobs:
               if (!$proc.HasExited) { taskkill /PID $proc.Id /T /F }
             }
           }
+      - name: Edge workflow on extracted release
+        shell: pwsh
+        run: |
+          Set-Location "$env:RUNNER_TEMP/OpsFlow extracted"
+          $env:CHROMIUM = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          if (!(Test-Path $env:CHROMIUM)) { throw "Edge missing from runner" }
+          .\.venv\Scripts\python.exe -m pip install playwright
+          .\.venv\Scripts\python.exe tests/smoke.py
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 12
