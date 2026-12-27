@@ -27,6 +27,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: bash tests/verify.sh
       - run: python tests/showcase.py
+      - run: npm run build:portfolio
+      - run: python tests/portfolio.py
       - run: npm run build:live
         env:
           VITE_API_BASE: https://backend.example.org/api/v1

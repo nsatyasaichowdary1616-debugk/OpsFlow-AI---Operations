@@ -55,7 +55,11 @@ import {
   Settings2,
 } from "lucide-react";
 const showDemoBanner = import.meta.env.VITE_SHOW_DEMO_BANNER === "true";
-const demoLabel = "DEMO / SIMULATED MODE";
+import { portfolioApi, attachment } from "./portfolio";
+const portfolio = import.meta.env.MODE === "portfolio";
+const demoLabel = portfolio
+  ? "Interactive demo · Simulated OCR and email"
+  : "DEMO / SIMULATED MODE";
 const base = (import.meta.env.VITE_API_BASE || "/api/v1").replace(/\/$/, "");
 if (
   !/^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(base) &&
@@ -63,8 +67,8 @@ if (
   !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/api\/v1$/.test(base)
 )
   throw Error("Use a same-origin path or an HTTPS API URL ending in /api/v1");
-let accessToken = sessionStorage.getItem("ops-session") || "";
-sessionStorage.removeItem("opskey");
+let accessToken = portfolio ? "" : sessionStorage.getItem("ops-session") || "";
+if (!portfolio) sessionStorage.removeItem("opskey");
 const routes: any = {
   "/": ["Overview", LayoutDashboard],
   "/documents": ["Documents", Files],
@@ -119,6 +123,7 @@ function since(t: string) {
         : Math.floor(n / 1440) + "d ago";
 }
 const api = async (path: string, data?: any, key?: string, raw = false) => {
+  if (portfolio) return portfolioApi(path, data);
   const file = data instanceof FormData;
   const res = await fetch(base + path, {
     method: data ? "POST" : "GET",
@@ -425,12 +430,24 @@ function Table({
     </section>
   );
 }
-function Drop({ upload }: any) {
+function Drop({ upload, sampleId }: any) {
   const ref = useRef<HTMLInputElement>(null),
     [drag, set] = useState(false);
   return (
     <section className="dropper">
       <h3>Quick upload</h3>
+      {portfolio && (
+        <p>
+          Use sample files only. Simulated fields and filenames stay in this
+          browser.{" "}
+          <a
+            href={"/fixtures/" + sampleId + ".pdf"}
+            download="INV-2026-245.pdf"
+          >
+            Download duplicate sample
+          </a>
+        </p>
+      )}
       <button
         className={"drop " + (drag ? "drag" : "")}
         onClick={() => ref.current?.click()}
@@ -464,6 +481,49 @@ function Drop({ upload }: any) {
           e.target.value = "";
         }}
       />
+    </section>
+  );
+}
+function BrowserSource({ d }: any) {
+  const asset = d.seeded ? d.id : d.asset;
+  const file = attachment(d.id);
+  const [src, set] = useState("");
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    set(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return (
+    <section>
+      <h3>
+        <FileText /> Source document
+      </h3>
+      <small>{d.filename}</small>
+      {asset ? (
+        <>
+          <img src={"/fixtures/" + asset + ".png"} alt="Source preview" />
+          <a href={"/fixtures/" + asset + ".pdf"} download={d.filename}>
+            Download source
+          </a>
+        </>
+      ) : src ? (
+        <>
+          {/\.(png|jpg)$/i.test(d.filename) ? (
+            <img alt="Source preview" src={src} />
+          ) : (
+            <p>PDF stays in this tab. Download to inspect the original.</p>
+          )}
+          <a href={src} download={d.filename}>
+            Download source
+          </a>
+        </>
+      ) : (
+        <p>
+          Original files are kept only until reload. Simulated fields remain in
+          this browser.
+        </p>
+      )}
     </section>
   );
 }
@@ -685,7 +745,7 @@ function Inspector({ d, state, act, open }: any) {
         </p>
       )}
       <div className="two">
-        <Viewer d={d} />
+        {portfolio ? <BrowserSource d={d} /> : <Viewer d={d} />}
         <section>
           <div className="between">
             <h3>Extracted fields</h3>
@@ -735,6 +795,14 @@ function Inspector({ d, state, act, open }: any) {
               </small>
             </div>
           ))}
+          {portfolio &&
+            d.validation.includes("Subtotal and tax do not match total") && (
+              <p className="warning">
+                Edit tax to{" "}
+                {((d.totals.total - d.totals.subtotal) / 100).toFixed(2)}, save,
+                then replay checks and approve.
+              </p>
+            )}
           <p className="note">
             {d.vendor_verification.gstin || "Vendor unverified"} ·{" "}
             {d.validation.join(" · ") || "Validation passed"}
@@ -1131,7 +1199,7 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
         <div>
           <h3>
             <Database />
-            Post-commit CSV mirror
+            {portfolio ? "Workspace CSV" : "Post-commit CSV mirror"}
           </h3>
           <small>
             {m?.status || "Status unavailable"}
@@ -1144,8 +1212,9 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
             · {state.database} → documents.csv
           </small>
           <p>
-            The worker exports committed rows only. A manual download is a
-            separate snapshot.
+            {portfolio
+              ? "Download local IDs, statuses, totals in paise and file hashes. No worker or database is connected."
+              : "The worker exports committed rows only. A manual download is a separate snapshot."}
           </p>
         </div>
         <button onClick={download}>
@@ -1487,7 +1556,19 @@ function App() {
     home = path === "/",
     title = d?.doc_number || routes[path]?.[0] || "Document missing";
   const current = d || docs[0];
-  const drop = state.role === "viewer" ? null : <Drop upload={upload} />;
+  const drop =
+    state.role === "viewer" ? null : (
+      <Drop
+        upload={upload}
+        sampleId={
+          portfolio
+            ? docs.find(
+                (x: any) => x.seeded && x.filename === "INV-2026-245.pdf",
+              )?.id
+            : null
+        }
+      />
+    );
   return (
     <>
       <aside inert={!!loading} className={side ? "show" : ""}>
@@ -1599,6 +1680,26 @@ function App() {
           </div>
         )}
         <div className="content" aria-busy={!!loading}>
+          {portfolio && (
+            <div className="visit">
+              <strong>Interactive demo</strong>
+              <span>Simulated OCR &amp; email · Synthetic data</span>
+              <a
+                href="/tour/index.html#walkthrough"
+                target="_blank"
+                rel="noreferrer"
+              >
+                85s walkthrough ↗
+              </a>
+              <a
+                href="https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Source &amp; tests ↗
+              </a>
+            </div>
+          )}
           {!d && !routes[path] && (
             <section>
               <h3>Document or page unavailable</h3>
@@ -1642,6 +1743,46 @@ function App() {
                   </button>
                 </div>
               </div>
+              {portfolio && (
+                <div className="visit cases">
+                  <strong>Try a workflow</strong>
+                  <button
+                    onClick={() =>
+                      open(
+                        docs.find(
+                          (x: any) =>
+                            x.seeded && x.filename === "INV-2026-245.pdf",
+                        ),
+                      )
+                    }
+                  >
+                    Review ₹48,500
+                  </button>
+                  <button
+                    onClick={() =>
+                      open(
+                        docs.find(
+                          (x: any) =>
+                            x.seeded && x.filename === "INV-2026-243.pdf",
+                        ),
+                      )
+                    }
+                  >
+                    Fix ₹200 mismatch
+                  </button>
+                  <button
+                    onClick={() =>
+                      open(
+                        docs.find(
+                          (x: any) => x.seeded && x.status === "duplicate",
+                        ),
+                      )
+                    }
+                  >
+                    Inspect duplicate
+                  </button>
+                </div>
+              )}
               <div className="telemetry">
                 {current && (
                   <>
@@ -1664,11 +1805,15 @@ function App() {
                 )}
                 <span>
                   <Database />
-                  {state.database || "DB"} connected
+                  {portfolio
+                    ? state.database === "Browser"
+                      ? "Saved in browser"
+                      : "Memory only"
+                    : (state.database || "DB") + " connected"}
                 </span>
                 <span>
                   <CopyCheck />
-                  Idempotency on
+                  {portfolio ? "Duplicate checks on" : "Idempotency on"}
                 </span>
               </div>
             </div>
@@ -1811,7 +1956,10 @@ function App() {
                 <h3>Reset & Seed Demo Data</h3>
                 <p>
                   Replace documents, drafts, settings and test runs with the
-                  sample workspace. Previous audit events remain archived.
+                  sample workspace.{" "}
+                  {portfolio
+                    ? "This clears your local activity in this browser only."
+                    : "Previous audit events remain archived."}
                 </p>
                 <div className="actions">
                   <button onClick={() => M("")}>Cancel</button>

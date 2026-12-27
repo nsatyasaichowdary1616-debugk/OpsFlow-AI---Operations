@@ -4,7 +4,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 
 ![DEMO / SIMULATED MODE · ₹0 Local Spend · FastAPI + React / TypeScript · PostgreSQL / SQLite · n8n adapters](docs/stack.svg)
 
-[Split hosting](#split-hosting) · [Live read-only demo](https://opsflow-intelligence.vercel.app/) · [Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
+[Split hosting](#split-hosting) · [Try the interactive demo](https://opsflow-intelligence.vercel.app/) · [Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
 
 **Why does a valid ₹48,500 invoice stop at stage 09?** The subtotal and tax reconcile, but the amount exceeds the vendor’s ₹35,000 approval limit. A reviewer can inspect the source, correct fields and resume processing without uploading the file again.
 
@@ -94,7 +94,11 @@ The API stores the attachment by SHA-256. It commits the document, draft, idempo
 
 ## Quick start
 
-For public portfolio hosting, select **showcase** as the Vercel Root Directory. Its static output contains synthetic screenshots, expandable architecture notes and a captioned video. It has no API access or live upload controls. See [deployment and rollback](DEPLOYMENT.md#vercel-showcase).
+[Open the interactive portfolio](https://opsflow-intelligence.vercel.app/) and choose **Review ₹48,500**, **Fix ₹200 mismatch** or **Inspect duplicate**. Try an approval, simulate a send and inspect Execution logs. The [85-second video](https://opsflow-intelligence.vercel.app/tour/index.html#walkthrough) shows the private application.
+
+The public build runs in your browser with 38 synthetic records. Extraction and delivery are simulated. File hashing, duplicate checks, paise arithmetic and edits run locally. Use samples only. Filenames and edits stay in browser storage until reset or a new fixture release. Uploaded bytes last only until reload.
+
+For the FastAPI workflow with a real database, use the local instructions below. See [deployment and rollback](DEPLOYMENT.md#vercel-showcase) for the separate public build.
 
 For the interactive app, the demo label appears in the footer. Build with `VITE_SHOW_DEMO_BANNER=true` to restore the header badge. This flag only changes presentation.
 
@@ -165,7 +169,7 @@ Retry ingestion with the same key. For a failed decision callback, check the cur
 
 ## Split hosting
 
-**Live App URL** — `<YOUR_AUTHENTICATED_VERCEL_URL>` (pending deployment). The existing public portfolio is a separate, read-only site. This procedure creates a second Vercel project for trusted users. The hosted demo is a shared workspace. Use synthetic documents only.
+**Live App URL** — `<YOUR_AUTHENTICATED_VERCEL_URL>` (pending deployment). The existing public portfolio is a separate, browser-only simulation. This procedure creates a second Vercel project for trusted users. The hosted demo is a shared workspace. Use synthetic documents only.
 
 **Cold starts** — Sleeping services can take longer to wake than the browser's request timeout. Open the API's `/health` first, wait for HTTP 200 and retry sign-in. Before retrying a timed-out write, inspect the document and execution logs. A sleeping worker cannot continuously poll mail.
 

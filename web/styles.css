@@ -1447,3 +1447,21 @@ textarea:disabled {
   );
   border-radius: 5px;
 }
+
+.visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: #475569;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.visit strong { color: #312e81; }
+.visit a, .dropper a { color: #4338ca; font-weight: 600; }
+.visit a:first-of-type { margin-left: auto; }
+.visit.cases { margin: 12px 0; gap: 8px; }
+.visit.cases button { font-size: 13px; min-height: 34px; }
+@media (max-width: 800px) {
+  .visit a:first-of-type { margin-left: 0; }
+}

@@ -64,3 +64,9 @@ The separate seven-case provider simulation produced 2/7 accepted provider respo
 
 ## Sprint baseline
 At b658c78, 23 tests passed independently on SQLite and PostgreSQL 16. Chromium, TypeScript, Vite, migrations, provider doubles and offline scenes passed. The initial n8n CLI attempt failed on an obsolete flag. [The corrected run](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/51960326424) executed both workflows against disposable FastAPI and n8n services.
+
+## Interactive portfolio
+
+The seeded INV-2026-243 has a ₹200 discrepancy. The separate samples/INV-2026-250-mismatch.pdf shows ₹35,805.08 + ₹6,544.92 against ₹42,250, a ₹100 discrepancy.
+
+Run `npm run build:portfolio` then `python tests/portfolio.py`. The test uses the declared CSP and isolated Chromium contexts to exercise the public UI. It rejects API calls and outgoing writes. This verifies the browser simulation separately from FastAPI, PostgreSQL and the [read-only tour](tests/showcase.py).

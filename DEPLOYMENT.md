@@ -25,7 +25,17 @@ GitHub accepted branch `opsflow-showcase` but returned HTTP 403 when the integra
 
 ## Vercel showcase
 
-The [live site](https://opsflow-intelligence.vercel.app/) deploys from main in [opsflow-intelligence](https://github.com/nsatyasaichowdary1616-debugk/opsflow-intelligence). To publish a new portfolio release, sync the reviewed static showcase and Vercel configuration to that repository. Changes here alone do not trigger that deployment.
+The [live site](https://opsflow-intelligence.vercel.app/) deploys from main in [opsflow-intelligence](https://github.com/nsatyasaichowdary1616-debugk/opsflow-intelligence). To publish a new portfolio release, publish the generated browser build to that repository. Changes here alone do not trigger that deployment.
+
+### Interactive portfolio
+
+With Python 3.12 dependencies from requirements.txt, Node 22+ and Playwright Chromium installed, run `npm ci`, `npm run build:portfolio` and `python tests/portfolio.py`. The generator clears inherited settings and uses temporary SQLite. It emits only synthetic fixtures, previews, the compiled frontend and the read-only tour. Never copy an operator database or real files into the output.
+
+In the deployment repository, replace `portfolio/public` with this output and copy `portfolio/vercel.json` to the repository root as `vercel.json`. Use root directory `.` without environment variables. Verify direct navigation to /analytics, an invoice refresh, reset and /tour/index.html after deployment. Roll back by promoting the prior Vercel deployment.
+
+Each browser profile has one workspace. Use one tab at a time. Storage restrictions can limit persistence to memory. Four email examples cycle into duplicate checks. This edition has no server authorization, shared ledger, worker or live OCR. The private API remains separate.
+
+### Read-only alternative
 
 Existing projects rooted at the repository can keep that setting. The [root configuration](vercel.json) disables framework detection, installation and build commands and publishes only `showcase/public`. Redeploy the latest main commit to apply it. The directory `dist` is reserved for the interactive FastAPI app and requires a running backend.
 
@@ -134,7 +144,7 @@ Consulted official documentation during the sprint. Recheck terms at provisionin
 | [Neon](https://neon.com/pricing) | Free pricing reviewed listed 100 CU-hours and 1 GB per project, 5 GB egress, idle scale-to-zero after 5 minutes. | Candidate for a private trial. Expect cold starts and quota suspension. |
 | [Supabase](https://supabase.com/pricing) | Free plan listed 500 MB database, 1 GB storage, two active projects, pause after one inactive week. | Alternative combined staging option. Verify S3 compatibility and private access first. |
 | [Render](https://render.com/docs/free) | 750 web instance hours per workspace per month, sleep after 15 idle minutes, ephemeral filesystem. Free databases expire after 30 days. | Web trial only. No persistent SQLite or background processing assumption. |
-| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free plan with usage limits and eligibility restrictions. | Use only for the isolated, read-only personal showcase. |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Free plan with usage limits and eligibility restrictions. | Use only for the isolated personal showcase. |
 | [R2](https://developers.cloudflare.com/r2/pricing/) | Standard storage includes 10 GB-month, 1 million class A and 10 million class B operations monthly. Overage can be billable. | Disabled. Never activate billing for this demo. |
 | [n8n Community](https://docs.n8n.io/hosting/community-edition-features/) | Self-hosted software requires a running machine and operational maintenance. | Private local integration or disposable CI. |
 | [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) | Available on public repositories with GitHub Free, soft bandwidth limit of 100 GB/month. | Static synthetic showcase only. |

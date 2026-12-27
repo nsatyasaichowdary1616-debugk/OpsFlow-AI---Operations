@@ -6,7 +6,8 @@
   "scripts": {
     "test": "python -m pytest",
     "build": "vite build",
-    "build:live": "node live/build.mjs"
+    "build:live": "node live/build.mjs",
+    "build:portfolio": "vite build --mode portfolio --outDir portfolio/public && python portfolio/fixtures.py"
   },
   "keywords": [],
   "author": "",

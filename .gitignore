@@ -21,3 +21,6 @@ evaluation/pdfs/
 identities.json
 .vercel/
 /live/site/
+
+/portfolio/public/
+/portfolio/seed.json
