@@ -1,6 +1,6 @@
 # OpsFlow AI · release status
 
-**Private demo ready. Public hosting and production approval remain open.** The default private runtime uses ₹0 of external API calls. [Verification](VERIFICATION.md) · [Operations](DEPLOYMENT.md) · [Evaluation](EVALUATION.md)
+**Private demo and read-only public showcase ready. Production approval remains open.** The default private runtime uses ₹0 of external API calls. [Verification](VERIFICATION.md) · [Operations](DEPLOYMENT.md) · [Evaluation](EVALUATION.md)
 
 | Phase | Previous evidence | Current result | Remaining check |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@
 | 4 · Mail | Test doubles | 🟡 Partial · TLS IMAP and SMTP loopback, multiple attachments and uncertain delivery | External dedicated sandbox |
 | 5 · Access | Shared role keys | 🟡 Partial · individual tokens, session expiry, roles, isolated static artifact | Public security review and managed identity |
 | 6 · Storage | Local blobs | 🟡 Partial · PostgreSQL 16 and private MinIO test bucket passed | Managed database and cloud bucket |
-| 7 · Deployment | Private preview | 🔵 Implemented · isolated Vercel showcase, desktop and mobile checks | Vercel account access and signed-out URL check |
+| 7 · Deployment | Private preview | 🟢 Verified · [Vercel showcase](https://opsflow-intelligence.vercel.app/) | Interactive hosting remains private |
 | 8 · Monitoring | Seeded metrics | 🟢 Verified · operations aggregates exclude seeded and legacy records | Monitor a deployed worker over time |
 | 9 · UI | Chromium | 🟢 Verified · Chromium, Firefox, WebKit and Edge workflow checks | Manual Windows and actual Safari |
 | 10 · QA | 23 tests per engine | 🟢 Verified · 32 per engine, build, Docker and Windows CI | Manual Windows desktop and Codespaces |

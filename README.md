@@ -4,7 +4,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 
 ![DEMO / SIMULATED MODE · ₹0 Local Spend · FastAPI + React / TypeScript · PostgreSQL / SQLite · n8n adapters](docs/stack.svg)
 
-[Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
+[Live read-only demo](https://opsflow-intelligence.vercel.app/) · [Vercel showcase setup](DEPLOYMENT.md#vercel-showcase) · [85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
 
 **Why does a valid ₹48,500 invoice stop at stage 09?** The subtotal and tax reconcile, but the amount exceeds the vendor’s ₹35,000 approval limit. A reviewer can inspect the source, correct fields and resume processing without uploading the file again.
 
@@ -186,6 +186,6 @@ Run `python evaluate.py` for the small regression suite and `python score.py` fo
 | 🔵 Implemented | Provider adapter | Validate structured output, record fallback reasons and bound retries. Confirm actual account quotas before enabling. |
 | 🟡 Partial | AI extraction | Test new scan layouts, benchmark new independent invoices with an authorized provider and calibrate confidence. |
 | 🟡 Partial | IMAP and SMTP | TLS loopback passed. External sandbox delivery and recovery require dedicated accounts. |
-| 🔴 Blocked | Static hosting | The [read-only showcase](showcase/) is ready to import on Vercel. Account access and public URL verification remain pending. See [deployment](DEPLOYMENT.md). |
+| 🟢 Verified | Static hosting | All seven synthetic showcase files matched the local release over public HTTPS. The interactive API remains private. See [deployment](DEPLOYMENT.md#vercel-showcase). |
 | ⚪ Pending | Platform coverage | Manually test the extracted ZIP on Windows, private Codespaces and Apple Safari. |
 | ⚪ Pending | Production | Verify TLS, identity controls, managed storage recovery, retention, sustained load and worker monitoring before release. |

@@ -21,7 +21,7 @@
 
 ## Public showcase
 
-Run `python tests/showcase.py` with Playwright Chromium installed. The test serves only the configured Vercel output with the declared security headers. It checks the static asset list, three views, screen widths of 1366 and 390 px, architecture navigation, video integrity and same-origin GET requests. Local H.264 Chromium also checked 85-second video metadata. This does not verify Vercel hosting.
+Run `python tests/showcase.py` with Playwright Chromium installed. The test serves only the configured Vercel output with the declared security headers. It checks the static asset list, three views, screen widths of 1366 and 390 px, architecture navigation, video integrity and same-origin GET requests. Local H.264 Chromium also checked 85-second video metadata. Separately, the live domain served all seven public files byte-for-byte over HTTPS after deployment commit 9d04fa0. The state endpoint returned 404 as intended.
 
 ## Browser matrix
 

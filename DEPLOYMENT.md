@@ -23,6 +23,10 @@ GitHub accepted branch `opsflow-showcase` but returned HTTP 403 when the integra
 
 ## Vercel showcase
 
+The [live site](https://opsflow-intelligence.vercel.app/) deploys from main in [opsflow-intelligence](https://github.com/nsatyasaichowdary1616-debugk/opsflow-intelligence). To publish a new portfolio release, sync the reviewed static showcase and Vercel configuration to that repository. Changes here alone do not trigger that deployment.
+
+Existing projects rooted at the repository can keep that setting. The [root configuration](vercel.json) disables framework detection, installation and build commands and publishes only `showcase/public`. Redeploy the latest main commit to apply it. The directory `dist` is reserved for the interactive FastAPI app and requires a running backend.
+
 1. Sign in to Vercel and choose **Add New → Project** in an eligible personal Hobby workspace. Import the OpsFlow GitHub repository from main. Stop if a paid plan or payment method is required.
 2. Set **Root Directory** to **showcase**. Set the framework to **Other**. Leave build and install commands empty. The [configuration](showcase/vercel.json) sets **Output Directory** to **public**. Do not add environment variables, integrations or API rewrites.
 3. Deploy. In a signed-out browser check the three screenshot tabs, mobile navigation, video playback, architecture disclosures and source links. Verify /api/v1/state and /.env return 404. No production URL is claimed until this succeeds.

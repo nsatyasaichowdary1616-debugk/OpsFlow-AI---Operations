@@ -11,6 +11,14 @@ from playwright.sync_api import sync_playwright
 root = Path("showcase")
 config = json.loads((root / "vercel.json").read_text())
 public = root / config["outputDirectory"]
+# Both Vercel root choices must publish exactly the same static directory.
+repo_config = json.loads(Path("vercel.json").read_text())
+assert repo_config == {
+    **config,
+    "outputDirectory": public.as_posix(),
+    "installCommand": "",
+    "buildCommand": "",
+}
 assets = {"icon.svg", "index.html", "style.css", "overview.png", "workbench.png",
           "analytics.png", "walkthrough.mp4"}
 assert {p.name for p in public.iterdir()} == assets
