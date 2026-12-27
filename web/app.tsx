@@ -54,6 +54,8 @@ import {
   ArrowRight,
   Settings2,
 } from "lucide-react";
+const showDemoBanner = import.meta.env.VITE_SHOW_DEMO_BANNER === "true";
+const demoLabel = "DEMO / SIMULATED MODE";
 const base = import.meta.env.VITE_API_BASE || "/api/v1";
 if (!/^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(base))
   throw Error("Use a same-origin API path");
@@ -793,6 +795,7 @@ function Inspector({ d, state, act, open }: any) {
                   <div className="actions">
                     <button onClick={() => toggle(true)}>Edit Fields</button>
                     <button
+                      className="primary"
                       onClick={() =>
                         act(
                           url + "/replay?version=" + d.version,
@@ -1115,7 +1118,7 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       notify("CSV snapshot downloaded");
     } catch {
-      notify("Export failed");
+      notify("Export failed", "error");
     }
   }
   return (
@@ -1227,7 +1230,10 @@ function Execution({ state, docs, act, open, query, Q, notify }: any) {
                           );
                           notify("Trace ID copied");
                         } catch {
-                          notify("Select the correlation ID above to copy it");
+                          notify(
+                            "Select the correlation ID above to copy it",
+                            "info",
+                          );
                         }
                       }}
                     >
@@ -1274,7 +1280,10 @@ function App() {
   const [path, route] = useState(location.pathname),
     [state, S] = useState<any>(),
     [loading, L] = useState(""),
-    [toast, T] = useState(""),
+    [toast, T] = useState<{
+      message: string;
+      tone: "success" | "error" | "info";
+    } | null>(null),
     [modal, M] = useState(""),
     [query, Q] = useState(""),
     [side, A] = useState(false),
@@ -1330,10 +1339,13 @@ function App() {
     };
   }, [modal]);
 
-  function notify(s: string) {
-    T(s);
+  function notify(
+    message: string,
+    tone: "success" | "error" | "info" = "success",
+  ) {
+    T({ message, tone });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => T(""), 4200);
+    timer.current = setTimeout(() => T(null), 4200);
   }
   function go(p: string) {
     history.pushState(null, "", p);
@@ -1373,7 +1385,7 @@ function App() {
   async function act(p: string, data: any, msg: any, key?: string) {
     if (loading) return;
     if (failure) {
-      notify("Refresh before saving changes.");
+      notify("Refresh before saving changes.", "error");
       return;
     }
     L(p);
@@ -1387,6 +1399,7 @@ function App() {
           : typeof msg === "function"
             ? msg(d)
             : msg,
+        d?.status === "duplicate" ? "info" : "success",
       );
       if (p === "/ingestions") open(d);
       if (p === "/simulate" || p === "/reset") {
@@ -1394,7 +1407,7 @@ function App() {
         go("/");
       }
     } catch (e: any) {
-      notify(e.message);
+      notify(e.message, "error");
       await load();
     } finally {
       L("");
@@ -1403,7 +1416,7 @@ function App() {
   function upload(f: File) {
     if (!f) return;
     if (!/\.(pdf|png|jpg)$/i.test(f.name) || !f.size || f.size > 5242880)
-      return notify("Choose a PDF, PNG or JPG up to 5 MB");
+      return notify("Choose a PDF, PNG or JPG up to 5 MB", "error");
     let fd = new FormData();
     fd.append("file", f);
     act(
@@ -1473,7 +1486,7 @@ function App() {
   const drop = state.role === "viewer" ? null : <Drop upload={upload} />;
   return (
     <>
-      <aside className={side ? "show" : ""}>
+      <aside inert={!!loading} className={side ? "show" : ""}>
         <Logo />
         <div className="org">
           <span>
@@ -1540,7 +1553,7 @@ function App() {
         </div>
       </aside>
       {side && <div className="shade" onClick={() => A(false)} />}
-      <main>
+      <main inert={!!loading}>
         <header>
           <div className="row">
             <button
@@ -1566,10 +1579,12 @@ function App() {
               <Search />
               <span>Search documents</span>
             </button>
-            <span className={state.demo ? "online simulation" : "online"}>
-              <i className="pulse" />
-              {state.demo ? "DEMO / SIMULATED MODE" : "Live mode"}
-            </span>
+            {(!state.demo || showDemoBanner) && (
+              <span className={state.demo ? "online simulation" : "online"}>
+                <i className="pulse" />
+                {state.demo ? demoLabel : "Live mode"}
+              </span>
+            )}
           </div>
         </header>
         {failure && (
@@ -1767,9 +1782,12 @@ function App() {
             <Execution {...{ state, docs, act, open, query, Q, notify }} />
           )}
         </div>
+        {state.demo && !showDemoBanner && (
+          <footer className="demo-status">{demoLabel}</footer>
+        )}
       </main>
       {modal && (
-        <div className="shade front" onClick={() => M("")}>
+        <div inert={!!loading} className="shade front" onClick={() => M("")}>
           <div
             role="dialog"
             aria-modal="true"
@@ -1782,19 +1800,23 @@ function App() {
             </button>
             {modal === "upload" ? (
               drop
-            ) : modal === "reset" ? (
+            ) : modal === "reset" && state.demo ? (
               <section>
                 <h3>Reset & Seed Demo Data</h3>
                 <p>
                   Replace documents, drafts, settings and test runs with the
                   sample workspace. Previous audit events remain archived.
                 </p>
-                <button
-                  className="primary"
-                  onClick={() => act("/reset", {}, "Demo restored")}
-                >
-                  Reset & Seed Demo Data
-                </button>
+                <div className="actions">
+                  <button onClick={() => M("")}>Cancel</button>
+                  <button
+                    className="primary"
+                    disabled={!!loading}
+                    onClick={() => act("/reset", {}, "Demo restored")}
+                  >
+                    Reset & Seed Demo Data
+                  </button>
+                </div>
               </section>
             ) : (
               <section>
@@ -1837,9 +1859,18 @@ function App() {
         </div>
       )}
       {toast && (
-        <div role="status" className="toast">
-          <Info />
-          {toast}
+        <div
+          role={toast.tone === "error" ? "alert" : "status"}
+          className={`toast ${toast.tone}`}
+        >
+          {toast.tone === "error" ? (
+            <TriangleAlert />
+          ) : toast.tone === "info" ? (
+            <Info />
+          ) : (
+            <CircleCheck />
+          )}
+          {toast.message}
         </div>
       )}
     </>

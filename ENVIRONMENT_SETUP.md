@@ -15,6 +15,7 @@ The [example](.env.example) contains variable names only. Docker Compose reads a
 | ENABLE_IMAP, IMAP_HOST, IMAP_PORT, IMAP_USER, IMAP_PASS | Off until explicitly enabled in production. Dedicated TLS inbox on 993. POLL_SECONDS defaults to 30, minimum 10. |
 | ALLOW_SMTP_SEND, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_SANDBOX_RECIPIENT | Off by default. Requires approved document, authorized send and exact verified vendor address. TLS on 465. |
 | WEBHOOK_SECRET | Independent random signing credential shared only with trusted workflow operators. |
+| VITE_SHOW_DEMO_BANNER | Build-time flag. Defaults to false for a muted footer. Set true for the header badge. Credentials, extraction and delivery gates are unaffected. |
 | VITE_API_BASE | Same-origin path prefix at build time, default /api/v1. Reverse proxy must map any custom prefix. No cross-origin API access. |
 | HOST, PORT | Docker ASGI bind defaults to 0.0.0.0 and 8091. Override health checks and proxy upstreams if changing ports. |
 

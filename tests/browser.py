@@ -20,7 +20,16 @@ with sync_playwright() as pw:
         page.locator(".busy").wait_for(state="hidden")
 
     page.locator(".steps button").last.wait_for()
-    page.get_by_text("DEMO / SIMULATED MODE", exact=True).wait_for()
+    banner = os.getenv("VITE_SHOW_DEMO_BANNER") == "true"
+    status = page.locator("header .simulation" if banner else "footer.demo-status")
+    status.wait_for()
+    assert status.inner_text() == "DEMO / SIMULATED MODE"
+    assert page.locator("header .simulation").count() == int(banner)
+    page.locator("input[type=file]").first.set_input_files(
+        {"name": "invalid.txt", "mimeType": "text/plain", "buffer": b"test"}
+    )
+    page.locator('.toast.error[role="alert"]').wait_for()
+    page.locator(".toast").wait_for(state="hidden")
     page.wait_for_timeout(1800)
     page.screenshot(path=Path(tempfile.gettempdir()) / "ops-overview.png")
     click("Open workbench")
@@ -46,11 +55,14 @@ with sync_playwright() as pw:
     settle()
     click("Replay")
     settle()
+    page.locator('.toast.success[role="status"]').wait_for()
     click("Approve & Resume Workflow")
     settle()
+    page.locator('.toast.success[role="status"]').wait_for()
     assert page.locator(".steps button.done").count() == 11
     click("Run dry-run")
     settle()
+    page.locator('.toast.success[role="status"]').wait_for()
     click("Dry-run")
     click("Simulate send")
     settle()
@@ -62,6 +74,7 @@ with sync_playwright() as pw:
     page.get_by_placeholder("Reason for rejection").fill("Reference mismatch")
     click("Confirm rejection")
     settle()
+    page.locator('.toast.success[role="status"]').wait_for()
     assert "Reference mismatch" in page.locator("textarea").input_value()
     click("Overview")
     page.locator("input[type=file]").first.set_input_files("samples/INV-2026-245.pdf")
@@ -70,6 +83,9 @@ with sync_playwright() as pw:
     page.get_by_role("complementary").get_by_role(
         "button", name="Reset & Seed Demo Data"
     ).click()
+    page.get_by_role("dialog").get_by_role("button", name="Cancel").click()
+    assert page.locator(".rejected").is_visible()
+    click("Reset & Seed Demo Data")
     page.locator(".dialog button.primary").click()
     settle()
     for n in ("Analytics", "Execution logs", "Rules", "Vendors", "Outbox", "Overview"):
@@ -107,7 +123,7 @@ with sync_playwright() as pw:
             "/",
         ]:
             page.goto(os.getenv("BASE_URL", "http://127.0.0.1:8091") + path)
-            page.locator(".simulation").first.wait_for()
+            status.wait_for()
             assert page.evaluate("document.body.scrollWidth") <= width, (width, path)
         click("Open workbench")
         page.get_by_text("Extracted fields").wait_for()
@@ -117,7 +133,7 @@ with sync_playwright() as pw:
         click("Overview")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.body.scrollWidth") <= 390
-    assert page.locator(".simulation").is_visible()
+    assert status.is_visible()
     page.wait_for_timeout(1600)
     page.screenshot(path=Path(tempfile.gettempdir()) / "mobile.png")
     page.route(
@@ -127,7 +143,7 @@ with sync_playwright() as pw:
     page.get_by_text("Unable to refresh", exact=False).wait_for()
     page.unroute("**/api/v1/state")
     click("Retry")
-    page.locator(".simulation").first.wait_for()
+    status.wait_for()
 
     def empty(route):
         data = route.fetch().json()
