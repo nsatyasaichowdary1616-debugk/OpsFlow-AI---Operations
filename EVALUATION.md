@@ -1,6 +1,6 @@
 # Extraction quality and failure handling
 
-Run from the project root with Python 3.12, the test dependencies and Tesseract English installed.
+Run from the project root with Python 3.12, the test dependencies and Tesseract English and orientation data (eng and osd) installed.
 
 ```sh
 python evaluate.py
@@ -12,20 +12,20 @@ The first command checks seven controlled HTTP responses and five development PD
 
 [Labels](evaluation/manifest.json) · [Measured summary](evaluation/results.json) · [Per-document outcomes](evaluation/results.csv) · [Provider simulation](evaluation/provider.json)
 
-## Held-out run
+## Regression rerun on the original holdout
 
 | Metric | Native PDF | Tesseract scan |
 | --- | ---: | ---: |
 | Inputs | 64 | 16 |
 | Final schema including fallback | 64/64 | 16/16 |
-| Invoice number, vendor, date, total and tax, each | 56/56 | 11/16 |
+| Invoice number, vendor, date, total and tax, each | 56/56 | 16/16 |
 | Ordered line amounts | 56/56 | No labeled lines |
-| Extraction failures on complete invoices | 0/56 | 5/16 |
+| Extraction failures on complete invoices | 0/56 | 0/16 |
 | Duplicate precision and recall | 8/8 each | No positive pairs |
 | False duplicate flags | 0/56 | 0/16 |
 | Unauthorized or unintended automatic approvals | 0/64 | 0/16 |
 | Review versus duplicate routing | 64/64 | 16/16 |
-| Extraction median / nearest-rank P95 | 10 / 160 ms | 947 / 7,556 ms |
+| Extraction median / nearest-rank P95 | 8 / 25 ms | 1,626 / 3,268 ms |
 | API spend, total and per file | ₹0 | ₹0 |
 
 These are measured results from one Linux run. Timings vary with CPU contention. The timer covers hashing, request lookup and extraction before the final write. No hosted AI was invoked. The live model benchmark remains blocked.
@@ -34,7 +34,9 @@ These are measured results from one Linux run. Timings vary with CPU contention.
 
 Four incomplete invoices and four enquiries are excluded from native field scoring. The evaluator checks final schema even on fallback, but a fallback scores zero on every expected field of a complete invoice. Discount examples give a net subtotal. Line scoring checks amounts only. The native test includes four exact copies, four same-business-key copies and four near matches.
 
-All four rotated scans produced invalid output and one low-resolution scan timed out. Thus OCR missed the 95% number and vendor targets and the 98% total target. The final schema target of 99% passed after fallback. Do not treat schema compliance as factual correctness.
+The initial run matched 11/16 scans. Four rotated scans failed and one low-resolution case timed out. After enabling Tesseract automatic orientation detection (PSM 1), a rerun matched all five header fields on 16/16 scans. Median OCR latency rose from 947 ms to 1,626 ms across the two runs. CPU conditions differed, so the timing comparison is descriptive.
+
+These are known regression cases. A fresh, independently labeled vendor split is needed to estimate generalization. Neither a successful retry nor schema validity guarantees future extraction accuracy.
 
 The same generator supplies all layouts. The split holds back document instances, not independent vendor families. Scores cannot predict production error rates. All nonduplicate unfamiliar documents require review under this demo policy. Zero false approvals therefore does not validate live auto-approval or establish approval recall.
 

@@ -155,6 +155,7 @@ def native(data):
 
 
 def ocr(data):
+    """Use automatic page segmentation with orientation and script detection."""
     if data.startswith(b"%PDF"):
         from preview_image import first_page
 
@@ -167,7 +168,7 @@ def ocr(data):
             )
             data = out.getvalue()
     return subprocess.run(
-        ["tesseract", "stdin", "stdout"],
+        ["tesseract", "stdin", "stdout", "--psm", "1"],
         input=data,
         env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         capture_output=True,
