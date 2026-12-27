@@ -54,3 +54,17 @@ python manage.py trace TRACE_ID
 ```
 
 If the server fails, switch to the 85-second read-only snapshot. Explain that these four recorded scenes use the seeded examples. Do not describe the snapshot as a live execution.
+
+## Recorded variant
+
+[Watch the captioned walkthrough](docs/walkthrough.mp4). The recording uses synthetic records and no audio. It adds an unfamiliar text PDF to distinguish native extraction from the seeded threshold example.
+
+| Seconds | Visible evidence |
+| --- | --- |
+| 0–15 | Seeded dashboard and ₹48,500 review |
+| 15–32 | Local PDF text extraction, validation and duplicate link |
+| 32–50 | Approval, outbox, dry-run and simulated send |
+| 50–76 | Find the mismatch, reduce tax by ₹200 and replay |
+| 76–85 | Trace and analytics |
+
+To capture fresh footage, run `RECORD_DEMO=1 python tests/smoke.py` in a disposable checkout with Chromium, Playwright and FFmpeg installed. This writes uncaptioned footage over docs/walkthrough.mp4 in that checkout. Add captions separately after checking the timing.

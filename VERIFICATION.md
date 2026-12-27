@@ -1,4 +1,4 @@
-# OpsFlow AI · Phase 1–6 acceptance record
+# OpsFlow AI · Release verification
 
 [Reproduce the checks](README.md#build-test-and-operate) · [Demo scripts](DEMO_SCRIPT.md) · [Release gates](README.md#production-verification-checklist)
 
@@ -6,16 +6,16 @@
 
 | Scope | Result | Evidence |
 | --- | --- | --- |
-| API and database | 🟢 Verified | 23/23 on SQLite and 23/23 on disposable PostgreSQL 16. Includes all 15 baseline tests. Both used local attachment storage. |
+| API and database | 🟢 Verified | 32/32 on SQLite and 32/32 on disposable PostgreSQL 16. Includes all 15 baseline tests. Both used local attachment storage. |
 | Contention and recovery | 🟢 Verified | Simultaneous submissions, stale decisions, 5 MiB boundary, saturated extraction guard, injected DB error after writes, rollback and retry. |
 | Persistence | 🟢 Verified | Repeat migration, schema inspection, audit immutability, SQLite copy/restore and overwrite refusal. CSV bytes match committed API projection, go stale after a new commit and match again after worker tick. |
 | Security | 🟢 Verified | Missing credentials and operator decisions denied, reviewer policy change denied, redacted validation and rejection examples, exact signature and expiry checks. This is test coverage, not a penetration test. |
-| Automation | 🟢 Verified | Both exported n8n Code nodes executed locally with synthetic inputs. API accepted signed approval once and rejected a stale repeat. Mail doubles tested UID retry, dead-letter state, recipient gate and dry-run. |
+| Automation and storage | 🟢 Verified | [Integration run](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/51961138172) exercised both real n8n workflows in eight cases and a private MinIO bucket built from source. Signed ingestion, retries, stale callbacks, object privacy, SHA-256 tags, byte checks and cleanup passed. |
 | Build | 🟢 Verified | Clean npm install, TypeScript check, Vite production build, Python and Chromium checks via `bash tests/verify.sh`. Non-blocking Lucide directive and Starlette TestClient deprecation warnings. |
 | Offline | 🟢 Verified | Four read-only scenes loaded in offline Chromium with zero network requests. |
 | Docker demo | 🟢 Verified | Compose build with host CA mounted at build time, non-root startup, healthy readiness endpoint, 38 seed records and a test upload routed to Simulated OCR and review. Used host port 18192 to isolate the smoke run. Both Compose definitions passed config validation. |
-| Live integrations | 🔴 Blocked | No live model account, sandbox IMAP/SMTP delivery, full n8n callback run or verified MinIO service. No real email sent. |
-| Hosted CI | 🟢 Verified | [GitHub Actions on 8fcbdaf](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/51956518410) passed both Linux and Windows jobs. The Windows launcher started twice with 38 records and the same database epoch. |
+| External integrations | 🟡 Partial | IMAP and SMTP exercised against disposable TLS peers. No external mailbox, managed storage or hosted model was used. |
+| Hosted CI | 🟢 Verified | [All five jobs](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/52055464212) passed. Windows tested an incomplete copy, an extracted ZIP path containing spaces, two launches with retained state and the Edge workflow. |
 | Archive and recovery | 🟢 Verified | From a fresh ZIP extraction on Linux, tested split GST, duplicate linkage, mismatch correction, replay and SQLite backup/restore. The restored trace showed Ingested, Fields saved and Checks replayed under one correlation ID. |
 | Other environments | ⚪ Pending | Manual Windows desktop, Codespaces and public deployment need independent evidence. |
 
@@ -24,13 +24,17 @@
 | Engine or browser | Status | Scope |
 | --- | --- | --- |
 | Chromium on Linux | 🟢 Verified | 1366×900, 820×1060 and 390×844. Checked horizontal overflow on all main routes and the workbench. |
-| Firefox | ⚪ Pending | Repeat workflow and keyboard checks. |
-| Microsoft Edge | ⚪ Pending | Repeat on Windows including download and launch. |
+| Firefox and WebKit | 🟢 Verified | Playwright workflow on hosted Linux runners. Safari still requires separate testing. |
+| Microsoft Edge | 🟢 Verified | Installed Edge on the hosted Windows runner against the extracted application. Manual desktop use remains pending. |
 | Safari | ⚪ Pending | Repeat on macOS and iOS including preview and focus. |
 
 The Chromium suite covers PDF rendering, arithmetic edits, approval, rejection, simulated delivery, duplicate linking, reset, log replay, analytics filtering, modal Escape and Enter, mobile navigation, failed initial fetch, retry and empty data. Exhaustive control combinations, screen readers and physical touch devices remain pending.
 
 ## Extraction and safety evaluation
+
+[Held-out evaluation](EVALUATION.md) covers 80 synthetic documents. All final payloads passed schema validation including fallback. For each scored header field, complete native invoices matched 56/56 and scans 11/16. Duplicate precision and recall were both 8/8 with no false positives or unintended approvals. This measures local extraction only.
+
+### Small development regression suite
 
 Run `python evaluate.py` with Tesseract English installed. The harness uses a temporary SQLite database, synthetic PDFs outside the demo filename matcher, and injected HTTP results. Extend [the manifest](samples/eval/expected.json) with a PDF and an array of invoice number, vendor, total paise, tax paise and expected arithmetic validity. Use null for missing mandatory fields.
 
@@ -49,3 +53,6 @@ Run `python evaluate.py` with Tesseract English installed. The harness uses a te
 One run measured 6.9 ms median across five PDFs and 834 ms for the noisy Tesseract scan. Four field-complete documents were scored, including a deliberate ₹200 mismatch. The missing-number PDF used labeled fallback and was excluded from field accuracy. These synthetic regression samples are too small to estimate real-world accuracy. Template scores are heuristic.
 
 The separate seven-case provider simulation produced 2/7 accepted provider responses, 7/7 schema-valid final payloads and 6/7 balanced totals. One structurally valid response deliberately failed math. All five injected failures (missing scores, malformed JSON, timeout, missing key and HTTP 429) fell back. No provider was contacted. For production, measure an independently labeled holdout by vendor and layout, report fallback separately and inspect false approvals before enabling automation.
+
+## Sprint baseline
+At b658c78, 23 tests passed independently on SQLite and PostgreSQL 16. Chromium, TypeScript, Vite, migrations, provider doubles and offline scenes passed. The initial n8n CLI attempt failed on an obsolete flag. [The corrected run](https://github.com/nsatyasaichowdary1616-debugk/OpsFlow-AI---Operations/actions/runs/51960326424) executed both workflows against disposable FastAPI and n8n services.

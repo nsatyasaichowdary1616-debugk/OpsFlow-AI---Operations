@@ -114,3 +114,61 @@ Proposed retention policy, subject to organizational approval: delete transient 
 3. Start the API with `python -m uvicorn api:app --host 0.0.0.0 --port 8091 --no-access-log` on a private network. Run one `python worker.py` sharing runtime storage and configuration. Keep the old release available until readiness, upload/download and rejection tests pass. Isolate file parsing and enforce resource limits before untrusted intake.
 4. Keep n8n private. Both workflows validate the exact signed string and a timestamp within five minutes. Only import trusted code because it can access the webhook secret. Success, failure and manual execution payload storage are disabled. Ingestion retries up to three attempts with two seconds between attempts. Park exhausted events in a protected upstream queue with the original key and digest. Re-sign expired timestamps. There is no built-in external n8n DLQ. Reconcile a failed decision against the DB before retrying with the expected version. A 409 can mean the decision already committed.
 5. Use a single dedicated IMAP inbox per worker namespace. UIDVALIDITY and UID scope the attachment jobs. Three failed attempts park a job for operator retry. Verify mailbox delivery against an allowlisted sandbox address only. Keep send disabled until an approved dry-run passes. Never blindly resend after an uncertain SMTP response.
+
+## Extraction boundary
+
+```mermaid
+flowchart TD
+    File[Untrusted source] --> Match{Known demo fixture?}
+    Match -->|Yes| Fixture[Fixed illustrative fields]
+    Match -->|No| Source[Native text or first-page Tesseract]
+    Source --> Adapter[Template parser or opt-in model]
+    Adapter --> Check{Strict schema passes?}
+    Check -->|Yes| Rules[Financial and vendor checks]
+    Check -->|No or unavailable| Mode{Demo mode?}
+    Mode -->|Yes| Sim[Simulated OCR with reason]
+    Mode -->|No| Manual[Manual entry with attachment retained]
+    Fixture --> Rules
+    Sim --> Review[Reviewer]
+    Manual --> Review
+    Rules --> Review
+```
+
+No model gets an approval or mail tool. Model-reported confidence, template heuristics and validation errors are separate signals. A human revision replaces the displayed confidence and retains the previous audit event. The extraction timer is a processing measurement, never an accuracy estimate.
+
+## Transaction and CSV synchronization
+
+```mermaid
+sequenceDiagram
+    participant API
+    participant DB
+    participant Worker
+    participant CSV
+    API->>DB: Lock and recheck version or idempotency key
+    API->>DB: Write document and audit
+    alt Transaction failure
+        DB-->>API: Roll back and return safe error
+    else Commit
+        DB-->>API: Confirm persisted state
+        Worker->>DB: Read committed projection
+        Worker->>CSV: Write temporary file and replace
+        API->>CSV: Compare bytes and report snapshot state
+    end
+```
+
+## Failure and replay
+
+```mermaid
+flowchart LR
+    Failure[Failure] --> Type{Category}
+    Type -->|IMAP| Retry[Up to three attempts]
+    Retry -->|Exhausted| Park[Park mailbox job]
+    Park -->|Operator retry| UID[Same UID scoped keys]
+    Type -->|Validation| Workbench[Inspect original trace]
+    Workbench --> Edit[Correct current revision]
+    Edit --> Check[Replay with expected version]
+    Check --> Audit[Append event under same correlation ID]
+    Type -->|SMTP uncertain| Reconcile[Manual reconciliation before recovery]
+```
+
+The [deployment diagram](DEPLOYMENT.md#serving-model) separates public static files from private application services. See the [workflow map](README.md#system-architecture) for the complete processing path.

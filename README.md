@@ -4,7 +4,7 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 
 ![DEMO / SIMULATED MODE · ₹0 Local Spend · FastAPI + React / TypeScript · PostgreSQL / SQLite · n8n adapters](docs/stack.svg)
 
-[85s walkthrough](#85-second-walkthrough) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
+[85s walkthrough](docs/walkthrough.mp4) · [Architecture](#system-architecture) · [Verification](VERIFICATION.md) · [Offline demo](OFFLINE_DEMO.html) · [Quick start](#quick-start)
 
 **Why does a valid ₹48,500 invoice stop at stage 09?** The subtotal and tax reconcile, but the amount exceeds the vendor’s ₹35,000 approval limit. A reviewer can inspect the source, correct fields and resume processing without uploading the file again.
 
@@ -17,12 +17,25 @@ OpsFlow AI turns invoices into traceable approval workflows by extracting fields
 | Check | Result | Evidence |
 | --- | --- | --- |
 | 11-stage pipeline | 🟢 Verified | [Intake through approval, email and audit](tests/browser.py) |
-| SQLite and PostgreSQL 16 | 🟢 Verified | **15/15 baseline tests, 23/23 total per database**, including [concurrent writes and recovery](tests/test_guards.py) |
-| Chromium | 🟢 Verified | Review, rejection, duplicate linking and replay, plus layout checks at 1366, 820 and 390 px |
+| SQLite and PostgreSQL 16 | 🟢 Verified | **15/15 baseline tests, 32/32 total per database**, including [concurrent writes and recovery](tests/test_guards.py) |
+| Chromium, Firefox, WebKit and Edge | 🟢 Verified | Review, rejection, duplicate linking and replay, plus layout checks at 1366, 820 and 390 px |
 | Extraction and fallback | 🟢 Verified | [Deterministic evaluation](evaluate.py) of five synthetic PDFs and seven simulated provider responses. All five injected provider failures triggered fallback. |
 | Post-commit CSV | 🟢 Verified | [Worker snapshot tests](tests/test_api.py) compare exported bytes, detect stale data and verify resynchronization |
 
-> **Current readiness** — The private local app runs at ₹0 API cost. The default configuration uses sample fixtures or labeled **Simulated OCR** and simulates email delivery. Live integrations and public deployment have [separate release checks](#production-verification-checklist).
+> **Current readiness** — The private local app runs at ₹0 API cost. The launcher uses sample fixtures or labeled **Simulated OCR** and simulates email delivery. Live integrations and public deployment have [separate release checks](#production-verification-checklist).
+
+[Release status](PROJECT_STATUS.md) · [Evaluation](EVALUATION.md) · [Setup](ENVIRONMENT_SETUP.md) · [Security](SECURITY.md) · [Deployment](DEPLOYMENT.md) · [Troubleshooting](TROUBLESHOOTING.md)
+
+<details>
+<summary>Overview, local PDF extraction and analytics</summary>
+
+![Synthetic operations overview](overview.png)
+
+![Local text extraction with the source PDF](docs/extracted.png)
+
+![Analytics and service health](docs/analytics.png)
+
+</details>
 
 ## System architecture
 
@@ -129,6 +142,8 @@ Operational logs exclude raw documents and redact free-text rejection reasons. T
 
 ## API and signed workflows
 
+The private demo grants local management access. In production the browser exchanges an individual credential at `POST /api/v1/session` for a short-lived bearer token. Viewer, operator, reviewer and administrator privileges are enforced by the API. See [identity provisioning and session limits](SECURITY.md).
+
 ```bash
 curl -fsS http://127.0.0.1:8091/ready
 curl -fsS -H 'Idempotency-Key: invoice-245-01' \
@@ -142,16 +157,7 @@ For n8n, sign the exact UTF-8 JSON payload with HMAC-SHA256 and send the lowerca
 
 Retry ingestion with the same key. For a failed decision callback, check the current version before retrying. The shared webhook secret authorizes both event types, so restrict access to the workflow editor.
 
-## 85-second walkthrough
-
-Use **Reset & Seed Demo Data** before starting. Download the seeded **INV-2026-245** source so the duplicate test uses identical bytes. [Full walkthrough script](DEMO_SCRIPT.md) · [Sample files](samples/interview/) · *Video pending*
-
-| Time | Scenario | What to show |
-| --- | --- | --- |
-| 00–20s | Successful intake | Open **INV-2026-245**. Show ₹41,101.69 + ₹7,398.31 = ₹48,500, the committed record and the Net 15 draft. |
-| 20–36s | Duplicate blocked | Upload the downloaded PDF again. Inspect the SHA-256 match and select **Open original**. |
-| 36–62s | Human review and resume | Confirm the ₹35,000 vendor threshold. Save the verified fields, select **Approve & Resume Workflow**, then run a dry-run and a simulated send. |
-| 62–85s | ₹200 tax mismatch | Find **INV-2026-243** in Execution logs. Correct tax from ₹5,150 to ₹4,950, save and replay. Filter by the same trace to see both events. |
+[Workflow demonstration](DEMO_SCRIPT.md) · [Sample files](samples/interview/) · [Captioned recording](docs/walkthrough.mp4)
 
 ## Build, test and operate
 
@@ -165,17 +171,17 @@ bash tests/verify.sh
 
 The script installs frontend dependencies, checks TypeScript, builds the UI and runs SQLite, extraction, signature, migration and isolated Chromium tests. For PostgreSQL parity, set `TEST_DATABASE_URL` to a **fresh disposable database** and run `python -m pytest -q`. Tests reset records.
 
-Run `python evaluate.py` separately to reproduce the [fixture results](VERIFICATION.md#extraction-and-safety-evaluation). Four complete synthetic invoices matched the expected invoice number, vendor, total and tax. The missing-number case triggered fallback. Live accuracy remains unmeasured.
+Run `python evaluate.py` for the small regression suite and `python score.py` for the [80-document synthetic holdout](EVALUATION.md). Each key field matched on 56/56 complete text invoices and 11/16 scans. Five scan failures required review. Hosted model accuracy remains unmeasured.
 
 ## Production Verification Checklist
 
 | Status | Scope | Evidence or next acceptance check |
 | --- | --- | --- |
-| 🟢 Verified | Local app and CI | SQLite, PostgreSQL 16, Chromium, standalone Docker, offline snapshot, Linux CI and Windows launcher restart. See [verification evidence](VERIFICATION.md). |
-| 🔵 Implemented | Provider and storage adapters | Schema validation, fallback categories and SHA-256 object tagging are in code. Confirm behavior against live services. |
-| 🟡 Partial | AI extraction | Benchmark independent labeled invoices and scans, calibrate confidence and measure incorrect approvals. |
-| 🔴 Blocked | IMAP and SMTP | Use sandbox mailboxes to verify attachment retries, dry-run isolation, approved delivery and uncertain-send recovery. |
-| 🔴 Blocked | n8n end to end | Execute both workflows on a configured host. Verify signed retries, expired requests, one committed decision and stale callback rejection. |
-| 🔴 Blocked | MinIO or S3 | Resolve registry access or use an approved endpoint. Verify upload, `file_sha256` tag, download and safe cleanup. |
-| ⚪ Pending | Platform coverage | Manually test the extracted ZIP on a Windows machine or VM. Exercise Codespaces, Firefox, Edge and Safari. |
-| ⚪ Pending | Public deployment | Verify HTTPS, individual identities, upload isolation, managed database recovery, retention and load limits before release. |
+| 🟢 Verified | Local app and CI | SQLite, PostgreSQL 16, four browser engines or channels, standalone Docker, offline snapshot and Windows launcher restart. See [test evidence](VERIFICATION.md). |
+| 🟢 Verified | Disposable n8n and MinIO | Both signed workflows passed runtime tests. Private bucket tests covered tags, download integrity and cleanup. Verify managed infrastructure separately. |
+| 🔵 Implemented | Provider adapter | Validate structured output, record fallback reasons and bound retries. Confirm actual account quotas before enabling. |
+| 🟡 Partial | AI extraction | Improve scan handling, benchmark new independent invoices with an authorized provider and calibrate confidence. |
+| 🟡 Partial | IMAP and SMTP | TLS loopback passed. External sandbox delivery and recovery require dedicated accounts. |
+| 🔴 Blocked | Static hosting | Repository owner must enable Pages on the isolated synthetic branch. See [deployment](DEPLOYMENT.md). |
+| ⚪ Pending | Platform coverage | Manually test the extracted ZIP on Windows, private Codespaces and Apple Safari. |
+| ⚪ Pending | Production | Verify TLS, identity controls, managed storage recovery, retention, sustained load and worker monitoring before release. |
